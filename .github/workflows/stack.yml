@@ -1,0 +1,55 @@
+name: full stack
+
+# Boots the real local stack (network, contracts, app, seed data) with the same
+# command the README gives developers, then runs the private-flow end-to-end tests.
+# It covers what tests.yml cannot: deployment, wiring and the server wallet.
+on:
+  pull_request:
+    paths:
+      - ".aztec-version"
+      - ".github/workflows/stack.yml"
+      - "contracts/**"
+      - "docker-compose.yml"
+      - "frontend/Dockerfile"
+      - "frontend/package-lock.json"
+      - "frontend/src/app/api/**"
+      - "frontend/src/lib/serverWallet.ts"
+      - "scripts/**"
+  workflow_dispatch:
+
+concurrency:
+  group: stack-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  stack:
+    name: Local stack and end-to-end tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Cache bb VK + nargo deps
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.bb
+            ~/nargo
+          key: stack-${{ hashFiles('.aztec-version') }}-${{ runner.os }}-${{ hashFiles('contracts/**/Nargo.toml') }}
+
+      - name: Start the stack
+        run: ./scripts/dev.sh up
+
+      - name: End-to-end tests
+        run: ./scripts/dev.sh e2e
+
+      - name: Service logs
+        if: failure()
+        run: docker compose --profile aztec logs --no-color --tail 300
