@@ -446,9 +446,8 @@ function createInitialState(): SimState {
     proposals: [
       {
         id: 0,
-        // Matches the Maashaven dossier (projectDossier.ts) by both id and title
-        // slug, so the featured-project story is coherent in simulation too —
-        // not just on the live demo network (whose seed script titles it the same).
+        // The title connects this home to its background in exampleProject.ts.
+        // The live network's seed script (scripts/seed-fsft.sh) uses the same one.
         title: "Maashaven Wonen — Rotterdam",
         description: "Twenty homes in the south of Rotterdam for people like nurses, teachers and bus drivers. The rent would stay capped for twenty years.",
         descHash: "0x6d616173686176656e5f776f6e656e5f726f7474657264616d00000000000000",
@@ -900,10 +899,10 @@ export function simReinvestRent(address: string): { success: boolean; error?: st
   if (!acct.investorRole) return { success: false, error: "Become a member of the fund first." };
   const claimable = simClaimableRent(s, acct);
   if (claimable <= 0) return { success: false, error: "There is no rent waiting for you." };
+  acct.depositLots = [...depositLotsOf(acct), claimable];
   acct.depositedAmount += claimable;
   // S6: reinvested rent re-enters as its own deposit lot (mirrors the on-chain
   // path, where reinvest_rent appends a new deposit record/note).
-  acct.depositLots = [...depositLotsOf(acct), claimable];
   s.fund.totalDeposits += claimable;
   acct.rentReinvested = (acct.rentReinvested ?? 0) + claimable;
   // Keep the parked-capital allocation consistent with simDeposit.
@@ -997,8 +996,9 @@ export function simDeposit(address: string, amount: number): { success: boolean;
   if (!acct.investorRole) return { success: false, error: "Become a member of the fund first." };
 
   acct.eurBalance -= amount;
-  acct.depositedAmount += amount;
+  // Read the lots first: an account without any gets one made from its total.
   acct.depositLots = [...depositLotsOf(acct), amount];
+  acct.depositedAmount += amount;
   s.fund.totalDeposits += amount;
 
   const targetInDefi = Math.floor((s.fund.totalDeposits * s.fund.parkedAllocationBps) / 10_000);

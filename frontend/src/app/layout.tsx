@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { DM_Sans } from "next/font/google";
 import localFont from "next/font/local";
+import { Suspense } from "react";
 import "./globals.css";
 import { WalletProvider } from "@/contexts/WalletContext";
 import SkipLink from "@/components/shell/SkipLink";
@@ -49,7 +50,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <div className="flex min-h-dvh flex-col pb-[calc(3.5rem+env(safe-area-inset-bottom))] lg:pb-0">
             <TopBar />
             <main id="main" tabIndex={-1} className="flex-1 outline-none">
-              {children}
+              {/* Lets the frame wake up before the page: without this boundary a
+                  half-arrived page can make React rebuild everything. */}
+              <Suspense>{children}</Suspense>
             </main>
             <Footer />
           </div>

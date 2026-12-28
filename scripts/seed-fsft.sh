@@ -31,8 +31,8 @@ set -euo pipefail
 # funded proposal is deliberately SMALLER than total deposits (20000 of 30000),
 # so after seeding the fund still shows ~10000 "Available to deploy" / "Ready to
 # deploy" instead of a flat €0 — which lets the Overview demonstrate the
-# available → committed flow. PROPOSAL_TITLE matches a project dossier (see
-# frontend/src/lib/projectDossier.ts) so the /fund/[id] Dossier tab resolves.
+# available → committed flow. PROPOSAL_TITLE connects the home to its
+# background in frontend/src/lib/exampleProject.ts, shown on /fund/[id].
 FRONTEND_URL="${FRONTEND_URL:-http://localhost:3000}"
 DEPOSIT_EACH="${DEPOSIT_EACH:-10000}"
 PROPOSAL_AMOUNT="${PROPOSAL_AMOUNT:-20000}"
@@ -116,8 +116,8 @@ log "Proposal id = ${PID}"
 
 # -- 2a. Attach the on-chain affordability covenant (W1) -----------------------
 # Proposer-only (test0), once-only, and MUST be set BEFORE any vote is cast. A
-# 3.5%/yr rent ceiling and a 20-year lock — the same terms the dossier shows, now
-# read live from Governance.get_proposal_covenant (ModelledChip off). Affordability
+# 3.5%/yr rent ceiling and a 20-year lock, read back from
+# Governance.get_proposal_covenant on the page of the home. Affordability
 # is enforced by record_rent rejecting rent above the ceiling (no clawback path).
 COVENANT_CEILING_BPS="${COVENANT_CEILING_BPS:-350}"
 COVENANT_LOCK_YEARS="${COVENANT_LOCK_YEARS:-20}"

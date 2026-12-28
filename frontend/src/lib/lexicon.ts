@@ -46,4 +46,9 @@ export const BANNED_PRIMARY_UI_TERMS: BannedTerm[] = [
     pattern: /\bblock (height|number)s?\b/i,
     hint: "human time first — render deadlines via proposalLifecycle window labels",
   },
+  {
+    name: "technology-name",
+    pattern: /\b(Aztec|Noir|Polkadot|Solana|Ethereum|blockchain)\b/,
+    hint: "the model isn't tied to one network: say what the technology does for people",
+  },
 ];

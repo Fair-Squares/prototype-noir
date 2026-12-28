@@ -10,7 +10,7 @@ export interface NavItem {
 
 export const NAV_ITEMS: readonly NavItem[] = [
   { label: "Stories", href: "/", also: ["/demo"] },
-  { label: "Homes", href: "/fund", also: ["/governance"] },
+  { label: "Homes", href: "/fund", also: [] },
   { label: "My share", href: "/portfolio", also: ["/kyc"] },
   { label: "How it works", href: "/learn", also: [] },
 ];

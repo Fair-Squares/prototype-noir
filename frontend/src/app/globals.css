@@ -186,12 +186,6 @@ html { scroll-padding-top: 5.5rem; }
 }
 
 /* Mint-tinted emphasis card. */
-.surface-mint {
-  background: var(--color-fs-mint);
-  border: 1px solid rgba(57, 166, 163, 0.22);
-  border-radius: 16px;
-}
-
 /* ───────────────────────────────────────────────────────────────────────────
    App shell — four places. The current one is underlined in magenta.
    ─────────────────────────────────────────────────────────────────────── */
@@ -286,13 +280,6 @@ html { scroll-padding-top: 5.5rem; }
   letter-spacing: 0;
   font-variant-numeric: tabular-nums lining-nums;
 }
-.text-kpi-sm {
-  font-size: 1.25rem;
-  line-height: 1.15;
-  font-weight: 700;
-  letter-spacing: 0;
-  font-variant-numeric: tabular-nums lining-nums;
-}
 .text-label {
   font-size: 0.875rem;
   line-height: 1.4;
@@ -374,8 +361,6 @@ html { scroll-padding-top: 5.5rem; }
 .chip-alert   { background: rgba(191,19,99,0.08); color: var(--color-fs-magenta); border-color: rgba(191,19,99,0.25); }
 
 /* Simulation/demo chip — dashed, low-key, never dominant. */
-.chip-sim { background: rgba(191,19,99,0.05); color: var(--color-fs-magenta); border: 1px dashed rgba(191,19,99,0.45); }
-.chip-sim::before { display: none; }
 }
 
 /* ───────────────────────────────────────────────────────────────────────────
@@ -393,7 +378,6 @@ html { scroll-padding-top: 5.5rem; }
    ─────────────────────────────────────────────────────────────────────── */
 
 .skeleton-bar { background: var(--color-surface-muted); }
-.bar-success  { background: var(--color-success); }
 
 /* ───────────────────────────────────────────────────────────────────────────
    Alert tones — each pairs a muted tint with a matching hairline border. Calm

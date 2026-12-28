@@ -138,23 +138,6 @@ export function displayStatus(proposal: Proposal): { kind: StatusKind; label: st
   };
 }
 
-/** Plain-language meaning of a funding request's capital ask, for its current
- *  lifecycle state. Never says "if approved" for a home that is already funded,
- *  acquired, or whose proposal was rejected. Shared by the Projects board and the
- *  Governance memo so the same request reads identically in both places. */
-export function fundingCaption(p: {
-  status: number;
-  distributionOpened?: boolean;
-  hasDeed?: boolean;
-}): string {
-  if (p.status === 2) return "Requested capital — this proposal was rejected.";
-  if (p.status === 3 || p.distributionOpened || p.hasDeed)
-    return "Capital the fund committed to acquire this home.";
-  if (p.status === 1)
-    return "Approved — capital is committed when the acquisition executes.";
-  return "Capital the fund commits to acquire this home if the community approves.";
-}
-
 export interface Quorum {
   required: number;
   total: number;
@@ -176,19 +159,3 @@ export function quorumFor(proposal: Proposal): Quorum {
     majorityYes: proposal.yesVotes > proposal.noVotes,
   };
 }
-
-/** "Housing proposal #N" — titles are not on-chain, so we never use them. */
-export function proposalLabel(proposal: Proposal): string {
-  return `Housing proposal #${proposal.id}`;
-}
-
-/**
- * Canonical payout-lifecycle labels (post-Funded), UX overhaul §5.3:
- * Funded → Paying out → Fully paid. Every surface that renders a payout state
- * imports these — never the raw words "Distributing" / "Fully claimed" / a
- * hand-typed variant (the lifecycle Vitest guard enforces this vocabulary).
- */
-export const PAYOUT_LABELS = {
-  payingOut: "Paying out",
-  fullyPaid: "Fully paid",
-} as const;
