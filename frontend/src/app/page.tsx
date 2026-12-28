@@ -42,7 +42,7 @@ export default function StoriesPage() {
             Homes that belong to the neighbourhood
           </h1>
           <p className="mt-6 max-w-[27rem] text-[1.1875rem] leading-relaxed text-text-2 lg:mt-0 lg:pb-1">
-            Fair Squares is a housing fund owned by its members. Knock on a door and see how it works
+            Fair Squares is developing a housing fund that its members own. Knock on a door and see how it works
             for the person who lives there. It takes about three minutes, with made-up money.
           </p>
         </div>
