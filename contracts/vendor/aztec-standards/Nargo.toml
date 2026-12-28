@@ -1,18 +1,12 @@
 [workspace]
-# vault_contract + vault_deployer (AIP-4626) dropped: the Fair Squares model is
-# deposit-EUR-is-withdrawable + FSFT-minted-on-acquisition, which the 4626 vault
-# (immediate pro-rata shares on deposit) does not fit.
+# Only the crates Fair Squares deploys, plus generic_proxy, which the token and
+# NFT tests use. Dropped from upstream: vault_contract + vault_deployer (the
+# AIP-4626 immediate pro-rata model does not fit deposit-then-mint-on-purchase)
+# and escrow_contract (unused, and never migrated to v6, so it broke
+# `aztec compile --workspace`).
 members = [
 "src/token_contract",
 "src/dripper",
 "src/nft_contract",
-"src/escrow_contract",
-"src/escrow_contract/src/test/test_logic_contract",
 "src/generic_proxy",
 ]
-
-[benchmark]
-token = "benchmarks/token_contract.benchmark.ts"
-nft = "benchmarks/nft_contract.benchmark.ts"
-escrow = "benchmarks/escrow_contract.benchmark.ts"
-logic = "benchmarks/logic_contract.benchmark.ts"

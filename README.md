@@ -4,7 +4,7 @@ A privacy-first housing investment fund. Members deposit into one shared fund, v
 
 **Fair Squares is technology-agnostic.** The model (one shared fund, member votes, capped cost-based rent, private positions with public totals) does not depend on a particular chain. This repository is one implementation of it, written in Noir for [Aztec](https://aztec.network).
 
-> **Prototype.** Aztec v6 (`6.0.0`), local network and public testnet. Not audited, not production-ready, no real funds. Read [Known limits](#known-limits) before relying on any of it.
+> **Prototype.** Aztec v6 (`6.2.0`), local network and public testnet. Not audited, not production-ready, no real funds. Read [Known limits](#known-limits) before relying on any of it.
 
 ## Contents
 
@@ -24,32 +24,27 @@ A privacy-first housing investment fund. Members deposit into one shared fund, v
 
 ### Guided demo (no Docker, no blockchain)
 
-```bash
-cd frontend && npm ci && npm run demo
-```
-
-Open **http://localhost:3000/demo**. You play *Sofie*, a first-time saver, and walk the whole cycle in five steps: verify, invest, vote, own fund shares, earn rent. It runs on an in-memory simulation. Steps that normally wait on time or on the fund's keeper are tagged **Demo shortcut**. See [`docs/DEMO_RUNBOOK.md`](docs/DEMO_RUNBOOK.md).
-
-### Simulation mode in Docker
-
-```bash
-docker compose --profile sim up
-```
-
-### Full stack (Aztec network, contracts and frontend)
-
-The published `azteclabs/aztec:6.0.0` image cannot compile contracts, so compile on the host first. This needs Node 24.12 or later.
+You need Node 24 or later.
 
 ```bash
 git clone https://github.com/fair-squares/prototype-noir.git
 cd prototype-noir
-./scripts/ci/install-aztec.sh                    # installs the version in .aztec-version
-export PATH="$HOME/.aztec/current/bin:$PATH"
-./scripts/compile-contracts.sh
-docker compose --profile aztec up -d
+./scripts/dev.sh demo
 ```
 
-Open **http://localhost:3000**. The bootstrap checks the compiled artifacts, then `scripts/local-deploy.ts` deploys, wires and seeds 10 contract instances. The frontend does a production build before it serves.
+Open **http://localhost:3000/demo**. You play *Sofie*, a first-time saver, and walk the whole cycle in five steps: verify, invest, vote, own fund shares, earn rent. It runs on simulated data, and every visitor gets their own fund, kept in their browser for a day. Steps that normally wait on time or on the fund's keeper are tagged **Demo shortcut**. See [`docs/DEMO_RUNBOOK.md`](docs/DEMO_RUNBOOK.md).
+
+### Full stack (Aztec network, contracts and frontend)
+
+You need Node 24.12 or later and a running Docker with Compose v2.
+
+```bash
+./scripts/dev.sh up      # then open http://localhost:3000
+./scripts/dev.sh e2e     # optional: end-to-end tests of the private flows
+./scripts/dev.sh down    # stop and delete the local network's data
+```
+
+`up` checks what you have installed, installs the toolchain pinned in `.aztec-version` into `~/.aztec`, compiles the contracts on your machine (the published `azteclabs/aztec:6.2.0` image cannot), then starts the network, deploys and seeds the contracts, and builds the app. The first run downloads several gigabytes.
 
 ---
 

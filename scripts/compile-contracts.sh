@@ -17,24 +17,24 @@
 #   ./scripts/compile-contracts.sh housing_fund governance   # a subset
 #   FS_FORCE_COMPILE=1 ./scripts/compile-contracts.sh        # ignore freshness
 #
-# Prereq: host toolchain pinned in CLAUDE.md
-#   VERSION=6.0.0 bash -i <(curl -sL https://install.aztec.network/6.0.0)
+# Prereq: the host toolchain pinned in .aztec-version
+#   ./scripts/ci/install-aztec.sh
 
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
-EXPECTED_VERSION="${FS_AZTEC_VERSION:-6.0.0}"
+EXPECTED_VERSION="${FS_AZTEC_VERSION:-$(tr -d '[:space:]' < "$ROOT_DIR/.aztec-version")}"
 export PATH="$HOME/.aztec/current/bin:$HOME/.aztec/bin:$PATH"
 
 if ! command -v aztec >/dev/null 2>&1; then
   echo "[compile] aztec CLI not on PATH. Install with:" >&2
-  echo "  VERSION=${EXPECTED_VERSION} bash -i <(curl -sL https://install.aztec.network/${EXPECTED_VERSION})" >&2
+  echo "  ./scripts/ci/install-aztec.sh" >&2
   exit 1
 fi
 ACTUAL_VERSION="$(aztec --version 2>/dev/null | tail -1 | tr -d '[:space:]')"
 if [ "$ACTUAL_VERSION" != "$EXPECTED_VERSION" ]; then
   echo "[compile] aztec --version is '${ACTUAL_VERSION}', expected '${EXPECTED_VERSION}'." >&2
-  echo "  aztec-up install ${EXPECTED_VERSION} && aztec-up use ${EXPECTED_VERSION}   (or set FS_AZTEC_VERSION)" >&2
+  echo "  Run ./scripts/ci/install-aztec.sh   (or set FS_AZTEC_VERSION)" >&2
   exit 1
 fi
 

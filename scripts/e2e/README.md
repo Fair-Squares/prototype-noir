@@ -33,10 +33,12 @@ straight into the private consumer — **no manual `packAsHintedNote`**.
    loads artifacts from `frontend/src/artifacts/` (build-generated), not the
    racing target dir.
 3. Deps are already declared in `scripts/package.json`
-   (`@aztec-labs/{aztec.js,accounts,wallets}@6.0.0`, `tsx`). Run `npm install` in
+   (`@aztec-labs/{aztec.js,accounts,wallets}@6.2.0`, `tsx`). Run `npm install` in
    `scripts/` once if `node_modules` is absent.
 
 ## Running
+
+`./scripts/dev.sh e2e` from the repository root does all of the below for `e2e:all`.
 
 The harness reads deployed addresses from `NEXT_PUBLIC_*_ADDRESS` env vars,
 which `bootstrap-local-network.sh` writes to `frontend/.env.local`. Inject them:
