@@ -61,10 +61,11 @@ export function logActivity(
   for (const listener of listeners) listener();
 }
 
-/** Drop an account's session log — used when the simulated demo restarts. */
-export function clearActivity(address: string): void {
+/** Drop every session log — used when the simulated demo restarts. */
+export function clearActivity(): void {
   if (typeof window === "undefined") return;
-  window.sessionStorage.removeItem(storageKey(address));
+  const stale = Object.keys(window.sessionStorage).filter((k) => k.startsWith(PREFIX));
+  for (const k of stale) window.sessionStorage.removeItem(k);
   for (const listener of listeners) listener();
 }
 

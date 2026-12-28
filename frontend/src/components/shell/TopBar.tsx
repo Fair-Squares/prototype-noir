@@ -2,61 +2,36 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { PRIMARY_ITEMS, findRoute } from "@/lib/nav";
-import HeaderWalletButton from "@/components/HeaderWalletButton";
+import { NAV_ITEMS, isActive } from "@/lib/nav";
 import Brand from "./Brand";
-import MoreMenu from "./MoreMenu";
-import TrustChip from "./TrustChip";
+import PersonMenu from "./PersonMenu";
 
-function PrimaryTabs({ activeHref }: { activeHref?: string }) {
-  return (
-    <nav aria-label="Primary" className="hidden items-center gap-1 lg:flex">
-      {PRIMARY_ITEMS.map((item) => {
-        const isActive = activeHref === item.href;
-        return (
-          <Link
-            key={item.href}
-            href={item.href}
-            aria-current={isActive ? "page" : undefined}
-            data-active={isActive ? "true" : "false"}
-            className="topnav-tab"
-            style={{ touchAction: "manipulation" }}
-          >
-            {item.label}
-          </Link>
-        );
-      })}
-    </nav>
-  );
-}
-
-/**
- * The app's persistent desktop chrome: a single calm top bar. Brand + the three
- * primary tabs + a "More" disclosure on the left; trust chip, runtime mode, and
- * wallet on the right. On mobile the tabs move to the fixed bottom nav
- * (`BottomNav`), so the bar here is just Brand · trust · wallet.
- */
+/** Four places and the person you are playing. On a phone the places move to
+ *  the bar at the bottom of the screen. */
 export default function TopBar() {
   const pathname = usePathname() ?? "/";
-  const active = findRoute(pathname);
-
   return (
     <header
-      className="sticky top-0 z-30 border-b border-border bg-card/85 backdrop-blur"
+      className="sticky top-0 z-30 border-b border-border bg-bg"
       style={{ paddingTop: "env(safe-area-inset-top)" }}
     >
-      <div className="mx-auto flex max-w-6xl items-center gap-2 px-4 py-3 lg:gap-3 lg:px-8">
+      <div className="mx-auto flex h-16 max-w-[1120px] items-center gap-4 px-5 sm:px-8">
         <Brand />
-
-        <PrimaryTabs activeHref={active?.href} />
-        <div className="hidden lg:block">
-          <MoreMenu />
+        <nav aria-label="Main" className="ml-4 hidden items-center lg:flex">
+          {NAV_ITEMS.map((item) => (
+            <Link
+              key={item.href}
+              href={item.href}
+              aria-current={isActive(item, pathname) ? "page" : undefined}
+              className="nav-link"
+            >
+              {item.label}
+            </Link>
+          ))}
+        </nav>
+        <div className="ml-auto">
+          <PersonMenu />
         </div>
-
-        <span className="flex-1" />
-
-        <TrustChip />
-        <HeaderWalletButton />
       </div>
     </header>
   );

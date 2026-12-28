@@ -3,14 +3,10 @@ import { DM_Sans } from "next/font/google";
 import localFont from "next/font/local";
 import "./globals.css";
 import { WalletProvider } from "@/contexts/WalletContext";
-import { ProofSignalsProvider } from "@/contexts/ProofSignalsContext";
-import { ShellProvider } from "@/components/shell/ShellProvider";
 import SkipLink from "@/components/shell/SkipLink";
 import TopBar from "@/components/shell/TopBar";
-import MobileDrawer from "@/components/shell/MobileDrawer";
 import BottomNav from "@/components/shell/BottomNav";
-import RuntimeModeChip from "@/components/RuntimeModeChip";
-import SiteFooter from "@/components/marketing/SiteFooter";
+import { Footer } from "@/components/shell/Footer";
 
 // Body — DM Sans, the geometric-humanist companion to Nexa (per the Fair Squares
 // design system). Variable font, self-hosted via next/font — no render-blocking
@@ -34,38 +30,27 @@ const nexa = localFont({
 });
 
 export const metadata: Metadata = {
-  title: "Fair Squares · Investor Portal",
-  description: "Community-owned affordable housing — fund shares, governance, and rent earnings.",
+  metadataBase: new URL("https://proto.fair-squares.nl"),
+  title: { default: "Fair Squares demo", template: "%s | Fair Squares demo" },
+  description:
+    "Follow a saver, a family, a home seller and a housing council member through a housing fund owned by its members. A demo with made-up money.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={`${dmSans.variable} ${nexa.variable}`}>
-      <body className="min-h-screen overflow-x-hidden text-text-1">
+      <body className="overflow-x-hidden">
         <WalletProvider>
-          <ProofSignalsProvider>
-            <ShellProvider>
-              <SkipLink />
-              {/* Bottom padding on mobile clears the fixed bottom nav. */}
-              <div className="flex min-h-screen flex-col pb-[calc(3.5rem+env(safe-area-inset-bottom))] lg:pb-0">
-                <TopBar />
-                <MobileDrawer />
-                <BottomNav />
-
-                {/* Single, full-width content column — no left or right rail. */}
-                <main
-                  id="main"
-                  className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 lg:px-8 lg:py-8"
-                >
-                  <div className="mb-6"><RuntimeModeChip withHint hintAlign="left" /></div>
-                  {children}
-                </main>
-
-                {/* Secondary project links stay below the main content. */}
-                <SiteFooter />
-              </div>
-            </ShellProvider>
-          </ProofSignalsProvider>
+          <SkipLink />
+          {/* Bottom padding on a phone clears the fixed navigation. */}
+          <div className="flex min-h-dvh flex-col pb-[calc(3.5rem+env(safe-area-inset-bottom))] lg:pb-0">
+            <TopBar />
+            <main id="main" tabIndex={-1} className="flex-1 outline-none">
+              {children}
+            </main>
+            <Footer />
+          </div>
+          <BottomNav />
         </WalletProvider>
       </body>
     </html>

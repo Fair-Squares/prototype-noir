@@ -10,6 +10,13 @@
 
 import { DEMO_ACCOUNT_INDEX, DEMO_PROPOSAL_ID } from "./demoJourney";
 import { sharePriceFromBps, shareValueAtPurchase } from "./shareValue";
+import {
+  COUNCIL_ACCOUNT_INDEX,
+  COUNCIL_LISTING_ID,
+  MEMBER_ACCOUNT_INDEX,
+  SEEKER_PROPOSAL_ID,
+  SELLER_ACCOUNT_INDEX,
+} from "./stories";
 
 // ── Accounts ─────────────────────────────────────────────────────────────────
 
@@ -113,6 +120,9 @@ interface SimAccountState {
  *  codes, quality score is the floor average of council scores. */
 export interface SimListing {
   id: number;
+  /** The owner's own name for the home. Simulation only: the contracts store
+   *  no titles, so live listings come without one. */
+  title?: string;
   proposer: string;
   askEur: number;
   /** Appraiser-attested MONTHLY market rent (EUR) — the J3 baseline anchor. */
@@ -382,6 +392,7 @@ function createInitialState(): SimState {
     lockedFsft: 350,
     fsftVotingAttested: true,
     fsftRewardsAttested: false,
+    councilRole: true,
   };
   accounts[SIM_ACCOUNTS[3].address] = {
     eurBalance: 25_000,
@@ -394,6 +405,7 @@ function createInitialState(): SimState {
     lockedFsft: 0,
     fsftVotingAttested: false,
     fsftRewardsAttested: false,
+    propertyOwnerRole: true,
   };
   accounts[SIM_ACCOUNTS[4].address] = {
     eurBalance: 15_000,
@@ -436,7 +448,7 @@ function createInitialState(): SimState {
         // slug, so the featured-project story is coherent in simulation too —
         // not just on the live demo network (whose seed script titles it the same).
         title: "Maashaven Wonen — Rotterdam",
-        description: "Close the documented financing gap (onrendabele top) for 20 affordable homes in Rotterdam-Zuid, under a 20-year affordability covenant.",
+        description: "Twenty homes in the south of Rotterdam for people like nurses, teachers and bus drivers. The rent would stay capped for twenty years.",
         descHash: "0x6d616173686176656e5f776f6e656e5f726f7474657264616d00000000000000",
         amount: 210_000,
         yesVotes: 1,
@@ -459,8 +471,8 @@ function createInitialState(): SimState {
       },
       {
         id: 1,
-        title: "Refurbish social housing units in Rotterdam",
-        description: "Allocate budget to improve insulation and lower utility costs for tenants.",
+        title: "Warmer flats — Rotterdam",
+        description: "New insulation and windows for a block of older flats, so the people living there spend less on heating.",
         descHash: "0x726f7474657264616d5f72656675726269736800000000000000000000000000",
         amount: 95_000,
         yesVotes: 1,
@@ -479,8 +491,8 @@ function createInitialState(): SimState {
       },
       {
         id: 2,
-        title: "Reserve capital for two Hague family homes",
-        description: "Prepare for a dual purchase pending final legal checks and tenant transfer.",
+        title: "Two family homes — The Hague",
+        description: "Two houses with a garden, sold together by the same owner. The families who rent them now could stay.",
         descHash: "0x68616775655f66616d696c795f686f6d65730000000000000000000000000000",
         amount: 175_000,
         yesVotes: 0,
@@ -502,8 +514,8 @@ function createInitialState(): SimState {
         // funded earlier, payout fully collected pro-rata to deposits at the
         // time (test1 €120k → 18,000, test2 €80k → 12,000 of €200k).
         id: 3,
-        title: "Starter homes — Utrecht",
-        description: "Two starter homes for young key workers, funded before this demo began.",
+        title: "Family homes — Utrecht",
+        description: "Two small family homes near a primary school. The fund bought them before this demo began.",
         descHash: "0x7574726563687400000000000000000000000000000000000000000000000000",
         amount: 30_000,
         yesVotes: 2,
@@ -519,10 +531,30 @@ function createInitialState(): SimState {
         distributionSnapshotDeposits: 200_000,
         distributionClaimed: 30_000,
         claimedBy: [SIM_ACCOUNTS[1].address, SIM_ACCOUNTS[2].address],
+        covenant: { isSet: true, rentCeilingBps: 350, lockYears: 20 },
       },
     ],
     nextProposalId: 4,
     acquisitionByProperty: { 3: 30_000 },
+    // The Utrecht rent promise is already in force, like any bought home's.
+    covenantSyncedByProperty: { 3: { rentCeilingBps: 350, lockYears: 20 } },
+    // One home waits for the housing council, so its story has something to review.
+    listings: [
+      {
+        id: COUNCIL_LISTING_ID,
+        title: "Corner house — Dordrecht",
+        proposer: SIM_ACCOUNTS[1].address,
+        askEur: 165_000,
+        marketRentRefEur: 1_050,
+        dossierHash: "0x636f726e65725f686f7573655f646f72647265636874000000000000000000",
+        status: 1,
+        approvals: 0,
+        scoreSum: 0,
+        approvedBy: [],
+        createdAt: now - 20,
+      },
+    ],
+    nextListingId: COUNCIL_LISTING_ID + 1,
     dex: {
       nextOrderId: 3,
       nextTradeId: 2,
@@ -1046,7 +1078,8 @@ export function simSubmitListing(
   proposerAddress: string,
   askEur: number,
   marketRentRefEur: number,
-  dossierHash: string
+  dossierHash: string,
+  title?: string
 ): { success: boolean; listing?: SimListing; error?: string } {
   const s = getState();
   const proposer = getOrCreateAccount(proposerAddress);
@@ -1061,6 +1094,7 @@ export function simSubmitListing(
   s.nextListingId = id + 1;
   const listing: SimListing = {
     id,
+    title,
     proposer: proposerAddress,
     askEur,
     marketRentRefEur,
@@ -2011,14 +2045,182 @@ export function simDemoCloseVoteAndFund(): { success: boolean; error?: string; a
   return { success: true, approved: true };
 }
 
-/** Demo shortcut for a month passing: tenants of the featured home pay one
- *  month of ROR rent into the shared pool. */
+/** Demo shortcut for a year passing. The other members collect their shares in
+ *  the home, as they would have by then, so the rent is split the way it would
+ *  be in a full fund. Then the tenants pay twelve months of rent, each through
+ *  the ordinary monthly rent check. */
 export function simDemoCollectRent(): { success: boolean; error?: string; amount?: number } {
   const s = getState();
   const proposal = demoProposal(s);
   if (proposal.status !== 3) return { success: false, error: "The home has not been bought yet" };
-  const amount = demoMonthlyRent(s, proposal);
-  const recorded = simRecordRent(proposal.id, amount);
-  if (!recorded.success) return recorded;
-  return { success: true, amount };
+  for (const { address } of SIM_ACCOUNTS) {
+    if (address === demoAddress() || simGetClaimableAmount(proposal.id, address) <= 0) continue;
+    const claimed = simClaimDistribution(proposal.id, address);
+    if (!claimed.success) return claimed;
+  }
+  const monthly = demoMonthlyRent(s, proposal);
+  for (let month = 0; month < 12; month++) {
+    const recorded = simRecordRent(proposal.id, monthly);
+    if (!recorded.success) return recorded;
+  }
+  return { success: true, amount: monthly * 12 };
+}
+
+// ── The other demo stories (seller, housing council, home seeker) ─────────────
+//
+// Same rule as the saver's story above: a visitor's own steps use the ordinary
+// API routes. These functions only play the parts of other people (the council,
+// voting members, the fund office) or the passage of time, and each one calls
+// the same sim functions the regular routes call.
+
+type SimStepResult = { success: boolean; error?: string };
+
+/** Ceiling and term for homes that arrive through a story, the same promise
+ *  the seeded homes carry. */
+const STORY_RENT_CEILING_BPS = 350;
+const STORY_LOCK_YEARS = 20;
+
+function simAddress(index: number): string {
+  const account = SIM_ACCOUNTS.find((a) => a.index === index);
+  if (!account) throw new Error(`Account ${index} missing from SIM_ACCOUNTS`);
+  return account.address;
+}
+
+/** A home as the stories follow it, from offer to purchase. */
+export interface SimStoryHome {
+  listingId: number;
+  title: string;
+  askEur: number;
+  /** 1 submitted, 2 council approved, 3 put to the members, 4 turned down. */
+  listingStatus: number;
+  proposalId: number | null;
+  /** 0 voting, 1 approved, 2 voted down, 3 bought; null before the vote. */
+  proposalStatus: number | null;
+  yesVotes: number;
+  noVotes: number;
+  /** The fund has enough free money for it right now. */
+  affordable: boolean;
+}
+
+export interface SimStoryHomes {
+  seller: { index: number; address: string; home: SimStoryHome | null };
+  council: { index: number; address: string; home: SimStoryHome };
+}
+
+function storyHome(s: SimState, listing: SimListing): SimStoryHome {
+  const proposal =
+    listing.proposalId === undefined
+      ? null
+      : (s.proposals.find((p) => p.id === listing.proposalId) ?? null);
+  const available = s.fund.totalDeposits - s.fund.totalInDefi - s.fund.totalAllocated;
+  return {
+    listingId: listing.id,
+    title: listing.title ?? `Home ${listing.id + 1}`,
+    askEur: listing.askEur,
+    listingStatus: listing.status,
+    proposalId: proposal?.id ?? null,
+    proposalStatus: proposal?.status ?? null,
+    yesVotes: proposal?.yesVotes ?? 0,
+    noVotes: proposal?.noVotes ?? 0,
+    affordable: listing.askEur <= available,
+  };
+}
+
+/** The home the demo seller offered most recently, if any. */
+function sellerListing(s: SimState): SimListing | null {
+  const seller = simAddress(SELLER_ACCOUNT_INDEX);
+  return getListings(s).filter((l) => l.proposer === seller).at(-1) ?? null;
+}
+
+export function simGetStoryHomes(): SimStoryHomes {
+  const s = getState();
+  const mine = sellerListing(s);
+  const underReview = getListings(s).find((l) => l.id === COUNCIL_LISTING_ID);
+  if (!underReview) throw new Error(`Listing ${COUNCIL_LISTING_ID} missing from the simulation`);
+  return {
+    seller: {
+      index: SELLER_ACCOUNT_INDEX,
+      address: simAddress(SELLER_ACCOUNT_INDEX),
+      home: mine ? storyHome(s, mine) : null,
+    },
+    council: {
+      index: COUNCIL_ACCOUNT_INDEX,
+      address: simAddress(COUNCIL_ACCOUNT_INDEX),
+      home: storyHome(s, underReview),
+    },
+  };
+}
+
+/** Put a council-approved home to the members with its rent promise attached,
+ *  open for a day like the seeded votes. */
+function openStoryVote(listing: SimListing, proposer: string): SimStepResult {
+  const created = simCreateProposalFromListing(
+    proposer,
+    listing.id,
+    listing.title ?? `Home ${listing.id + 1}`,
+    "Checked by the housing council and put to the members."
+  );
+  if (!created.success || !created.proposal) return { success: false, error: created.error };
+  created.proposal.deadline = nowSeconds() + SEEDED_VOTING_WINDOW_SECONDS;
+  return simSetCovenant(proposer, created.proposal.id, STORY_RENT_CEILING_BPS, STORY_LOCK_YEARS);
+}
+
+/** Seller's story: the housing council approves the home and it goes to a vote. */
+export function simDemoCouncilApprovesSeller(): SimStepResult {
+  const listing = sellerListing(getState());
+  if (!listing) return { success: false, error: "No home has been offered yet" };
+  const reviewed = simCouncilReview(simAddress(COUNCIL_ACCOUNT_INDEX), listing.id, "approve", 80);
+  if (!reviewed.success) return reviewed;
+  return openStoryVote(listing, simAddress(MEMBER_ACCOUNT_INDEX));
+}
+
+/** Seller's story: the members vote yes and the vote closes. */
+export function simDemoMembersApproveSeller(): SimStepResult {
+  const s = getState();
+  const listing = sellerListing(s);
+  const proposal = s.proposals.find((p) => p.id === listing?.proposalId);
+  if (!proposal) return { success: false, error: "The members are not voting on this home yet" };
+  if (proposal.status !== 0) return { success: false, error: "The vote on this home is already closed" };
+  for (const index of [MEMBER_ACCOUNT_INDEX, COUNCIL_ACCOUNT_INDEX]) {
+    const address = simAddress(index);
+    if (proposal.votedBy.includes(address)) continue;
+    const voted = simCastVote(address, proposal.id, true);
+    if (!voted.success) return voted;
+  }
+  proposal.deadline = nowSeconds() - 1;
+  return simFinalizeProposal(proposal.id);
+}
+
+/** Seller's story: the fund buys approved homes, best-reviewed first, until it
+ *  reaches the seller's or runs out of free money. */
+export function simDemoBuySellerHome(): SimStepResult {
+  const s = getState();
+  const listing = sellerListing(s);
+  const proposal = s.proposals.find((p) => p.id === listing?.proposalId);
+  if (!proposal) return { success: false, error: "The members have not approved this home yet" };
+  for (let left = simGetFundingQueue().length; left > 0 && proposal.status === 1; left--) {
+    const matched = simMatchNext();
+    if (!matched.success) return matched;
+  }
+  return proposal.status === 3
+    ? { success: true }
+    : { success: false, error: "The members have not approved this home yet" };
+}
+
+/** Council's story: the approved home goes to the members. */
+export function simDemoOpenCouncilVote(): SimStepResult {
+  const listing = getListings(getState()).find((l) => l.id === COUNCIL_LISTING_ID);
+  if (!listing) return { success: false, error: "Unknown listing" };
+  return openStoryVote(listing, simAddress(COUNCIL_ACCOUNT_INDEX));
+}
+
+/** Home seeker's story: ask for a tenth more rent than members agreed to. The
+ *  attempt goes through the ordinary rent check, which must turn it down. */
+export function simDemoTryHigherRent(): { refused: boolean } {
+  const policy = simGetPropertyRentPolicy(SEEKER_PROPOSAL_ID);
+  if (policy.maxMonthlyRent === null) {
+    throw new Error(`Home ${SEEKER_PROPOSAL_ID} has no rent promise in force`);
+  }
+  const attempt = simRecordRent(SEEKER_PROPOSAL_ID, Math.ceil(policy.maxMonthlyRent * 1.1));
+  return { refused: !attempt.success };
 }

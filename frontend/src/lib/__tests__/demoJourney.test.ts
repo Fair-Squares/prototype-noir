@@ -4,7 +4,6 @@ import {
   DEMO_STEPS,
   deriveDemoStage,
   demoStepIndex,
-  previewRentShare,
   type DemoSnapshot,
 } from "../demoJourney";
 import {
@@ -72,18 +71,11 @@ describe("deriveDemoStage", () => {
     expect(deriveDemoStage(snapshot(overrides))).toBe(expected);
   });
 
-  it("maps every stage onto the five chapters, and done past the end", () => {
+  it("maps every stage onto the five steps, and done past the end", () => {
     expect(demoStepIndex("verify")).toBe(0);
     expect(demoStepIndex("fund_home")).toBe(2);
     expect(demoStepIndex("use_rent")).toBe(4);
     expect(demoStepIndex("done")).toBe(DEMO_STEPS.length);
-  });
-});
-
-describe("previewRentShare", () => {
-  it("is the pro-rata slice of the month's rent", () => {
-    expect(previewRentShare(525, 299, 3_399)).toBe(46);
-    expect(previewRentShare(525, 0, 0)).toBe(0);
   });
 });
 
@@ -124,11 +116,14 @@ describe("guided demo against the simulation store", () => {
 
     // ROR 3% of €210,000 a year → €525 a month, inside the 3.5% covenant cap.
     expect(owning.monthlyRent).toBe(525);
-    const expectedSlice = previewRentShare(owning.monthlyRent, owning.shares, owning.totalShares);
-    expect(simDemoCollectRent()).toEqual({ success: true, amount: 525 });
+    expect(simDemoCollectRent()).toEqual({ success: true, amount: 525 * 12 });
     const earning = simGetDemoSnapshot();
     expect(deriveDemoStage(earning)).toBe("use_rent");
+    // By then everyone holds their shares, so the split is a full fund's: a
+    // small stake earns a small sum, never a month's rent.
+    const expectedSlice = Math.round((525 * 12 * earning.shares) / earning.totalShares);
     expect(earning.rentClaimable).toBe(expectedSlice);
+    expect(earning.rentClaimable / earning.shares).toBeLessThanOrEqual(0.03);
 
     const eurBefore = simGetPortfolio(me).eurBalance;
     expect(simClaimRent(me)).toEqual({ success: true, claimed: expectedSlice });
