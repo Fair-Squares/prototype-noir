@@ -37,8 +37,7 @@ function buildEligibility(
   fsftRewardsAttested: boolean,
   claimable: number,
   claimMin: number,
-  fsftProofMode: "none" | "aztec-private-proven" | "recursive-verified",
-  recursiveVkConfigured: boolean
+  fsftProofMode: string
 ) {
   const fsftBucketEligible = investorRole && fsftBalance > 0 && fsftRewardsAttested;
   const canClaimNow = claimable >= claimMin;
@@ -71,10 +70,6 @@ function buildEligibility(
       : "Complete KYC first to unlock governance rewards.",
     fsftRewardsAttested,
     fsftProofMode,
-    recursiveVkConfigured,
-    proofGuidance: recursiveVkConfigured
-      ? "Recursive verifier is configured for FSFT holder eligibility."
-      : "FSFT eligibility currently uses Aztec private execution proof flow.",
     canClaimNow,
     nextSteps,
   };
@@ -202,9 +197,7 @@ export async function GET(request: NextRequest) {
     const portfolioGovernance =
       (portfolio?.governanceEligibility as { investorRole?: boolean } | undefined)?.investorRole ?? false;
     const investorRole = Boolean(governance?.investorRole ?? portfolioGovernance ?? false);
-    const fsftProofMode = (governance?.privateFsftProofMode ??
-      "none") as "none" | "aztec-private-proven" | "recursive-verified";
-    const recursiveVkConfigured = false;
+    const fsftProofMode = String(governance?.privateFsftProofMode ?? "none");
     const eligibility = buildEligibility(
       investorRole,
       depositBucketEligible,
@@ -212,8 +205,7 @@ export async function GET(request: NextRequest) {
       fsftRewardsAttested,
       claimable,
       claimMin,
-      fsftProofMode,
-      recursiveVkConfigured
+      fsftProofMode
     );
 
     return NextResponse.json({

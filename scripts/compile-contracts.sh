@@ -43,7 +43,7 @@ fi
 STANDARD_CRATES=(token_contract nft_contract dripper)
 # Custom contracts, in dependency order (housing_fund needs governance + kyc_verifier,
 # fsft_dex / protocol_rewards need housing_fund).
-CUSTOM_CRATES=(kyc_verifier defi_vault governance housing_fund fsft_dex protocol_rewards)
+CUSTOM_CRATES=(kyc_verifier governance housing_fund fsft_dex protocol_rewards)
 
 if [ "$#" -gt 0 ]; then
   SELECTED=("$@")

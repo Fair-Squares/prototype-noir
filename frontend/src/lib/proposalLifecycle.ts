@@ -1,6 +1,6 @@
 import type { StatusKind } from "@/components/ui";
 import type { Proposal } from "@/lib/contracts";
-import { AZTEC_SLOT_DURATION_SEC, BLOCK_PRODUCTION_MODE } from "@/lib/chainParams";
+import { BLOCK_PRODUCTION_MODE } from "@/lib/chainParams";
 
 // Maps the on-chain proposal status enum integer to a StatusChip kind. No
 // invented states — only the four the Governance contract reports. The integers
@@ -192,5 +192,3 @@ export const PAYOUT_LABELS = {
   payingOut: "Paying out",
   fullyPaid: "Fully paid",
 } as const;
-
-export const SLOT_SECONDS = AZTEC_SLOT_DURATION_SEC;

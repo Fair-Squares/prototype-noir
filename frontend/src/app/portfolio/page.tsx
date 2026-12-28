@@ -19,7 +19,6 @@ import {
   WithdrawPanel,
 } from "@/components/portfolio";
 import { DepositFlow } from "@/components/portfolio/DepositFlow";
-import { DexOrdersPanel } from "@/components/portfolio/DexOrdersPanel";
 import { PropertyExposure } from "@/components/portfolio/PropertyExposure";
 import { ActivityLog } from "@/components/portfolio/ActivityLog";
 import { useWallet } from "@/contexts/WalletContext";
@@ -269,14 +268,9 @@ export default function PortfolioPage() {
         description="Your shares, rental income and available withdrawals."
         actions={
           address ? (
-            <>
-              <Link href="#deposit" className="btn btn-secondary">
-                Deposit
-              </Link>
-              <Link href="/dex" className="btn btn-ghost">
-                Trade shares
-              </Link>
-            </>
+            <Link href="#deposit" className="btn btn-secondary">
+              Deposit
+            </Link>
           ) : null
         }
       />
@@ -398,9 +392,6 @@ export default function PortfolioPage() {
           >
             <PropertyExposure properties={properties} portfolio={portfolio} />
           </Section>
-
-          {/* 3c · J6: DEX orders overview (self-contained; claim/cancel on /dex). */}
-          <DexOrdersPanel address={address} accountIndex={accountIndex} />
 
           {/* 5 · Withdraw + activity */}
           <div id="withdraw" className="scroll-mt-24">

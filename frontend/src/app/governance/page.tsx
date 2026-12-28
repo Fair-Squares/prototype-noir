@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import Link from "next/link";
 import { votingWindowFor } from "@/lib/proposalLifecycle";
 import { CouncilQueue } from "@/components/governance/CouncilQueue";
 import { GovernanceMemoCard } from "@/components/governance/GovernanceMemoCard";

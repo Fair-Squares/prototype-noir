@@ -67,15 +67,11 @@ const GLOSSARY: Glossary[] = [
   },
   {
     term: "Cash token (EURs)",
-    body: "The stable cash token used to deposit into the fund and to settle trades between members.",
+    body: "The stable cash token used to deposit into the fund and to pay out rent.",
   },
   {
     term: "Fund shares (FSFT)",
     body: "The token that records each member's share of the fund. Holding it is what gives you exposure to fund value, voting rights, and rewards.",
-  },
-  {
-    term: "Member trading",
-    body: "Members can buy and sell fund shares from each other. Orders must sit inside the protocol's price bands; deeper market data lives in Reference.",
   },
 ];
 
@@ -138,7 +134,8 @@ export function HowItWorksExplainer() {
           Your deposit buys shares in the fund, not ownership of a specific home.
           Fund value includes its homes and unused capital. Rental income is
           separate from that value; participation rewards are separate from rent.
-          Returns are not guaranteed, and selling shares depends on finding a buyer.
+          Returns are not guaranteed, and a deposit can only be withdrawn while the
+          fund still has uncommitted cash.
         </p>
       </Section>
 
@@ -151,8 +148,9 @@ export function HowItWorksExplainer() {
         >
           <div className="space-y-4 text-text-2">
             <p className="text-body">
-              Aztec can verify actions without publishing the private information
-              behind them. This prototype uses shared server-managed test accounts:
+              Actions can be checked without publishing the private information
+              behind them. Fair Squares is not tied to one technology; this
+              prototype happens to run on Aztec. It uses shared server-managed test accounts:
               do not use it for real money or personal documents. The privacy
               features below describe what is hidden from the public, not from
               the demo server operator.

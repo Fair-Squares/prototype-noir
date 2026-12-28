@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { InfoDot, KpiCard, KpiGrid, ModelledChip } from "@/components/ui";
 import { formatEUR, type PortfolioData } from "@/lib/contracts";
 import { formatCount, formatPct } from "@/lib/format";
@@ -123,11 +122,7 @@ export function PositionSummary({
           Exit:{" "}
           <a href="#withdraw" className="underline underline-offset-2">
             withdraw a deposit
-          </a>{" "}
-          or{" "}
-          <Link href="/dex" className="underline underline-offset-2">
-            sell shares
-          </Link>
+          </a>
         </p>
       </div>
     </section>

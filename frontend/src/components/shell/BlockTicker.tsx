@@ -84,7 +84,7 @@ export function BlockTicker() {
       : "Block —";
   const title = isSim
     ? "Simulation mode — no live chain"
-    : "Current Aztec block height (advances with on-chain activity)";
+    : "Current block height (advances with on-chain activity)";
 
   return (
     <span className="text-tag flex items-center gap-1.5" title={title}>

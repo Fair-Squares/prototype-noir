@@ -12,10 +12,6 @@ export const EPOCH_DURATION_SLOTS = 2; // local-network forces epochDuration=2
 // seconds per block in practice — rather than tracking real time.
 export const BLOCK_PRODUCTION_MODE: "on-demand" | "steady" = "on-demand";
 
-export function blocksToSeconds(blocks: number): number {
-  return Math.max(0, blocks) * AZTEC_SLOT_DURATION_SEC;
-}
-
 export function formatDuration(seconds: number): string {
   const s = Math.max(0, Math.round(seconds));
   if (s < 60) return `${s}s`;

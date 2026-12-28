@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getBlockNumber } from "@/lib/aztecClient";
 import { isLiveModeEnabled } from "@/lib/aztecLive";
-import { getAztecTxHash, getAztecTxOutcome } from "@/lib/txHash";
+import { getAztecTxOutcome } from "@/lib/txHash";
 import { simResult, humanizeContractError } from "@/lib/aztecSim";
 import {
   simGetProposals,

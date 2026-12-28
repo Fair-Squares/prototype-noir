@@ -3,7 +3,7 @@
  *
  * Replaces the ~26 separate `aztec-wallet` invocations the bootstrap used to
  * make (each one booted a fresh node process and PXE). One EmbeddedWallet
- * holding the three local-network test accounts deploys the 11 contract
+ * holding the three local-network test accounts deploys the 10 contract
  * instances, wires the links, registers + credentials KYC for test0/1/2, mints
  * EUR via the Dripper, moves test0's 500 000 EUR into the fund and records it
  * as a private DepositNote -- the same steps, same arguments, same order as
@@ -125,7 +125,6 @@ async function main() {
     loadArtifactFile(path.join(root, "contracts", "vendor", "aztec-standards", "target", `${crate}-${name}.json`));
   const artifacts = {
     kyc: custom("kyc_verifier", "KYCVerifier"),
-    vault: custom("defi_vault", "DeFiVault"),
     fund: custom("housing_fund", "HousingFund"),
     gov: custom("governance", "Governance"),
     dex: custom("fsft_dex", "FSFTDex"),
@@ -199,7 +198,6 @@ async function main() {
 
   // -- Deploy order (immutable-minter constrained) -----------------------------
   const kyc = await deploy("KYCVerifier", "kyc", [admin]);
-  const vault = await deploy("DeFiVault", "vault", [admin, 300]);
   // HousingFund before FSFT: it is FSFT's immutable minter.
   const fund = await deploy("HousingFund", "fund", [admin]);
   const token = await deploy("FSFT (AIP-20)", "token", ["Fair Squares FSFT", "FSFT", 0, fund], "constructor_with_minter");
@@ -236,12 +234,11 @@ async function main() {
   const protocolToken = await deploy("ProtocolToken (AIP-20)", "token", ["Fair Squares Protocol", "FSP", 0, rewards], "constructor_with_minter");
 
   // -- Wiring -----------------------------------------------------------------
-  await send("HousingFund.set_contracts", "fund", fund, admin, "set_contracts", [kyc, token, vault, gov]);
+  await send("HousingFund.set_contracts", "fund", fund, admin, "set_contracts", [kyc, token, gov]);
   await send("HousingFund.set_property_nft", "fund", fund, admin, "set_property_nft", [propertyNft]);
   // Required before any rent claim: without it HousingFund.eur_token stays zero
   // and claim_rent_private / reinvest_rent_private revert "eur token mismatch".
   await send("HousingFund.set_eur_token", "fund", fund, admin, "set_eur_token", [eur]);
-  await send("DeFiVault.set_housing_fund", "vault", vault, admin, "set_housing_fund", [fund]);
   // Token minters are immutable (set at deploy); only the rewards -> protocol
   // token link is wired afterwards, because the token needs the rewards
   // contract (its minter) to exist first.
@@ -306,7 +303,6 @@ async function main() {
     contracts: {
       kyc_verifier: kyc.toString(),
       fund_token: token.toString(),
-      defi_vault: vault.toString(),
       housing_fund: fund.toString(),
       governance: gov.toString(),
       eur_token: eur.toString(),
@@ -327,7 +323,7 @@ async function main() {
   } else {
     process.stdout.write(json + "\n");
   }
-  log(`done: 11 contracts deployed, wired and seeded in ${((Date.now() - T0) / 1000).toFixed(1)}s`);
+  log(`done: 10 contracts deployed, wired and seeded in ${((Date.now() - T0) / 1000).toFixed(1)}s`);
   await wallet.stop();
 }
 

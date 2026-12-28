@@ -14,49 +14,6 @@
  *   and the projects Proofs panel.
  */
 
-/** Canonical labels — import these instead of retyping strings per page. */
-export const LEXICON = {
-  /** Ownership. First mention per screen: `sharesFirstMention`; after: `shares`. */
-  shares: "Shares",
-  sharesFirstMention: "shares (FSFT)",
-  sharePrice: "Share price (at purchase)",
-
-  /** Income streams — never merged with share value (canonical economic model). */
-  rentalIncome: "Rental income",
-  rewards: "Rewards (FSP)",
-
-  /** Lifecycle & actions. */
-  payout: "Payout",
-  moneyToCollect: "Money to collect",
-  confirmEligibility: "Confirm eligibility (private)",
-  recordResult: "Record result",
-  deployCapital: "Deploy capital & open payout",
-
-  /** Destinations (nav labels, Phase 1). */
-  votes: "Votes",
-  secondaryMarket: "Secondary market",
-
-  /** Return phrasing (owner decision D6 — the ROR formula stated honestly). */
-  cappedReturn: "3% target annual return — capped by design",
-} as const;
-
-/**
- * Canonical Tier-2 one-liners for InfoDots (§1 table). Keyed for reuse so the
- * same definition renders wherever the term first appears on a screen.
- */
-export const TERM_DEFINITIONS = {
-  nav: "Net asset value — the fund's pooled capital. A share is valued at the price paid for the homes until they are revalued.",
-  cappedReturn:
-    "Returns are capped at ~3% by design, so rents stay below market. This is the deal.",
-  covenant:
-    "A binding rent ceiling voted with each project and enforced on-chain.",
-  secondaryMarket:
-    "Sell shares to other verified investors without waiting for the fund.",
-  orderBook: "Open buy and sell orders from other investors.",
-  privateBalance: "Held under your keys; amounts visible only to you.",
-  liquidity: "How quickly you can turn shares back into euros.",
-} as const;
-
 export interface BannedTerm {
   /** Stable name used in the ratchet baseline. */
   name: string;

@@ -19,7 +19,6 @@ function toState(ok: boolean): ProofState {
 export function ReadinessSummary({ kyc, portfolio }: ReadinessSummaryProps) {
   const gov = portfolio.governanceEligibility;
   const canVote = gov?.canVote ?? kyc.canVote ?? false;
-  const canTradeDex = portfolio.canTradeDex ?? kyc.canTradeDex ?? false;
   const rewardsEligible = portfolio.rewardsEligible ?? kyc.rewardsEligible ?? false;
 
   return (
@@ -55,14 +54,6 @@ export function ReadinessSummary({ kyc, portfolio }: ReadinessSummaryProps) {
                 : "Voting on proposals is not yet available for this account."}
             </p>
           )}
-        </li>
-        <li className="flex flex-col gap-1">
-          <ProofChip label="Trading cleared" state={toState(canTradeDex)} />
-          <p className="text-caption text-text-3">
-            {canTradeDex
-              ? "You can place orders on the share market."
-              : "Trading shares on the market is not yet available for this account."}
-          </p>
         </li>
         <li className="flex flex-col gap-1">
           <ProofChip label="Rewards eligible" state={toState(rewardsEligible)} />

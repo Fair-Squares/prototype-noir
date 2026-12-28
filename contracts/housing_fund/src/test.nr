@@ -231,7 +231,7 @@ unconstrained fn setup_with_investor() -> (TestEnvironment, AztecAddress, AztecA
     );
     // Wire KYC into the fund; the other links are unused by this flow, so admin
     // stands in as a harmless placeholder.
-    env.call_public(admin, HousingFund::at(hf).set_contracts(kyc, admin, admin, admin));
+    env.call_public(admin, HousingFund::at(hf).set_contracts(kyc, admin, admin));
     // admin is the constructor-seeded verifier, so it can register the investor.
     env.call_public(admin, KYCVerifier::at(kyc).register_kyc(user));
     (env, hf, admin, user)
@@ -303,7 +303,7 @@ unconstrained fn setup_with_covenant(
         admin,
         Governance::interface().constructor(hf, kyc, admin, 300, 2),
     );
-    env.call_public(admin, HousingFund::at(hf).set_contracts(kyc, admin, admin, gov));
+    env.call_public(admin, HousingFund::at(hf).set_contracts(kyc, admin, gov));
     env.call_public(admin, KYCVerifier::at(kyc).register_kyc(proposer));
 
     // Proposal 0 with a 3.5%/yr ceiling and a 20-year lock.

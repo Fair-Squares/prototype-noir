@@ -175,11 +175,6 @@ export async function fetchKYCProfile(address: string): Promise<KYCProfile> {
   };
 }
 
-export async function fetchKYCStatus(address: string): Promise<boolean> {
-  const profile = await fetchKYCProfile(address);
-  return profile.verified;
-}
-
 export async function registerKYC(
   userAddress: string,
   devMode = false,
@@ -347,13 +342,19 @@ export interface Proposal {
   listingId?: number | null;
 }
 
+/** How the account's FSFT exposure was established (as the API routes report it). */
+export type FsftProofMode =
+  | "none"
+  | "aztec-private-proven"
+  | "aztec-private-balance"
+  | "aztec-public-balance";
+
 export interface GovernanceEligibility {
   investorRole: boolean;
   hasDepositTicket: boolean;
   hasFsftExposure: boolean;
   hasFsftVotingAttestation: boolean;
-  privateFsftProofMode?: "none" | "aztec-private-proven" | "recursive-verified";
-  recursiveVkConfigured?: boolean;
+  privateFsftProofMode?: FsftProofMode;
   canVote: boolean;
   reason: string;
   source?: string;
@@ -394,36 +395,21 @@ export async function fetchGovernanceEligibility(
 
 export async function attestFsftForVoting(
   address: string,
-  accountIndex = 0,
-  recursiveProof?: { verificationKey: unknown; proof: unknown; publicInputs: unknown[] }
+  accountIndex = 0
 ): Promise<{
   success: boolean;
   message?: string;
   error?: string;
   txHash?: string;
-  privateFsftProofMode?: "none" | "aztec-private-proven" | "recursive-verified";
-  recursiveVkConfigured?: boolean;
+  privateFsftProofMode?: FsftProofMode;
 }> {
   return postJson(
     "/api/governance/eligibility",
-    { action: "attestFsftForVoting", address, accountIndex, recursiveProof },
+    { action: "attestFsftForVoting", address, accountIndex },
     "FSFT voting attestation failed"
   );
 }
 
-export async function createProposal(
-  address: string,
-  title: string,
-  description: string,
-  amount: number,
-  accountIndex = 0
-): Promise<{ success: boolean; proposal?: Proposal; error?: string }> {
-  return postJson(
-    "/api/governance/proposals",
-    { action: "create", address, title, description, amount, accountIndex },
-    "Proposal creation failed"
-  );
-}
 
 export async function finalizeProposal(
   proposalId: number,
@@ -609,10 +595,8 @@ export interface RewardsStats {
     fsftBucketEligible: boolean;
     governanceBucketHint: string;
     fsftRewardsAttested: boolean;
-    fsftProofMode?: "none" | "aztec-private-proven" | "recursive-verified";
-    recursiveVkConfigured?: boolean;
-    proofGuidance?: string;
-    canClaimNow: boolean;
+    fsftProofMode?: FsftProofMode;
+      canClaimNow: boolean;
     nextSteps: string[];
   };
   source?: string;
@@ -774,19 +758,17 @@ export async function claimRewards(address: string, accountIndex = 0): Promise<R
 
 export async function attestFsftForRewards(
   address: string,
-  accountIndex = 0,
-  recursiveProof?: { verificationKey: unknown; proof: unknown; publicInputs: unknown[] }
+  accountIndex = 0
 ): Promise<{
   success: boolean;
   message?: string;
   error?: string;
   txHash?: string;
-  fsftProofMode?: "none" | "aztec-private-proven" | "recursive-verified";
-  recursiveVkConfigured?: boolean;
+  fsftProofMode?: FsftProofMode;
 }> {
   return postJson(
     "/api/rewards/attest",
-    { address, accountIndex, recursiveProof },
+    { address, accountIndex },
     "FSFT rewards attestation failed"
   );
 }
@@ -811,15 +793,6 @@ export async function fetchProperties(): Promise<PropertyDeed[]> {
   return data.properties as PropertyDeed[];
 }
 
-export async function fetchTokenInfo(address?: string): Promise<TokenInfo> {
-  const url = address
-    ? `/api/fund/tokens?address=${encodeURIComponent(address)}`
-    : "/api/fund/tokens";
-  const res = await fetch(url);
-  if (!res.ok) throw await readApiError(res, "Failed to fetch token info");
-  return res.json();
-}
-
 /**
  * Drip test EUR to the connected account via the Dripper faucet (AIP-20).
  * The faucet mints to the caller, so `address` must be the active account.
@@ -832,15 +805,6 @@ export async function requestTestEur(
   return postJson("/api/fund/tokens", { address, amount, accountIndex }, "EUR faucet drip failed");
 }
 
-
-// ── Wallet ────────────────────────────────────────────────────────────────────
-
-export async function fetchAccounts(): Promise<string[]> {
-  const res = await fetch("/api/wallet/accounts");
-  if (!res.ok) throw await readApiError(res, "Failed to fetch wallet accounts");
-  const data = await res.json();
-  return data.accounts;
-}
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
