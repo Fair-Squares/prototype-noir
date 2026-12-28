@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Coins, IdCard, ShareCertificate } from "@/components/street/props";
-import { Button } from "@/components/ui";
+import { Button, Choices } from "@/components/ui";
 import {
   castVote,
   claimProposalDistribution,
@@ -27,7 +27,7 @@ import { storyPerson } from "@/lib/people";
 import { logActivity } from "@/lib/sessionActivity";
 import { runStoryAction } from "@/lib/stories";
 import { markVoted } from "@/lib/votedStore";
-import { Choices, SkipButton, StoriesAreOff, StoryFrame, StoryLoading, type StoryStep } from "./StoryFrame";
+import { SkipButton, StoriesAreOff, StoryFrame, StoryLoading, type StoryStep } from "./StoryFrame";
 import { StoryEnd } from "./StoryEnd";
 import { useStory, type Story } from "./useStory";
 
@@ -167,7 +167,7 @@ function stepFor(
         body: (
           <p>
             So far {countOf(yesVotes, "person", "people")} said yes and{" "}
-            {countOf(noVotes, "person", "people")} said no. If more people say yes than no, the fund
+            {noVotes === 0 ? "nobody" : countOf(noVotes, "person", "people")} said no. If more people say yes than no, the fund
             buys it.
           </p>
         ),

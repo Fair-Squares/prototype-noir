@@ -1,38 +1,26 @@
 "use client";
 
 import { useEffect } from "react";
-import { Alert, Button, PageHeader } from "@/components/ui";
+import { Page } from "@/components/shell/Page";
+import { Button } from "@/components/ui";
 
-/**
- * Route-level error boundary. Catches uncaught render/data errors in any page
- * and offers a recovery path instead of falling through to Next's default screen.
- */
-export default function Error({
-  error,
-  reset,
-}: {
-  error: Error & { digest?: string };
-  reset: () => void;
-}) {
+export default function RouteError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
   useEffect(() => {
-    // Surface for diagnostics; do not swallow.
     console.error("[route error]", error);
   }, [error]);
 
   return (
-    <div className="space-y-6">
-      <PageHeader eyebrow="Something went wrong" title="This page hit an error" />
-      <Alert tone="danger" title="The page could not be displayed">
-        <p>{error.message || "An unexpected error occurred while loading this view."}</p>
-        {error.digest ? (
-          <p className="text-caption text-text-3">Reference: {error.digest}</p>
-        ) : null}
-        <div className="mt-3">
-          <Button variant="secondary" onClick={reset}>
-            Try again
-          </Button>
-        </div>
-      </Alert>
-    </div>
+    <Page>
+      <h1>This page broke</h1>
+      <p className="mt-5 max-w-[40rem] text-[1.1875rem] text-text-2">
+        That&apos;s our mistake, not yours. Try it once more, or go back to the street.
+      </p>
+      <div className="mt-8 flex flex-wrap gap-3">
+        <Button onClick={reset}>Try again</Button>
+        <Button href="/" variant="secondary">
+          Back to the street
+        </Button>
+      </div>
+    </Page>
   );
 }

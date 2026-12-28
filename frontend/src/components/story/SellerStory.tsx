@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Clipboard, Coins, ForSaleSign } from "@/components/street/props";
-import { Button } from "@/components/ui";
+import { Button, Choices } from "@/components/ui";
 import { submitListing } from "@/lib/contracts";
 import { hashDossier } from "@/lib/dossierHash";
 import { formatEUR } from "@/lib/format";
@@ -17,7 +17,7 @@ import {
   type SellerStage,
   type StoryHome,
 } from "@/lib/stories";
-import { Choices, SkipButton, StoriesAreOff, StoryFrame, StoryLoading, type StoryStep } from "./StoryFrame";
+import { SkipButton, StoriesAreOff, StoryFrame, StoryLoading, type StoryStep } from "./StoryFrame";
 import { StoryEnd } from "./StoryEnd";
 import { useStory, type Story } from "./useStory";
 

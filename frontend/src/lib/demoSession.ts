@@ -17,7 +17,7 @@ import { isSimState, runWithSimState, type SimState } from "./simulationStore";
 
 const COOKIE = "fs_demo";
 /** Bump when the shape of SimState changes, so older cookies start afresh. */
-const FORMAT = "v1";
+const FORMAT = "v2";
 const MAX_AGE_SECONDS = 24 * 60 * 60;
 /** Browsers cap one cookie at about 4 KB including its name and attributes. */
 const CHUNK_CHARS = 3_600;
@@ -90,7 +90,7 @@ export function withDemoSession(
 
     // Reads never save: a page fires several at once and none may overwrite a
     // concurrent write. A refused action leaves the saved demo as it was.
-    if (request.method === "GET" || !response.ok) return response;
+    if (request.method === "GET" || request.method === "HEAD" || !response.ok) return response;
 
     const chunks = encodeDemoState(state);
     if (!chunks) {

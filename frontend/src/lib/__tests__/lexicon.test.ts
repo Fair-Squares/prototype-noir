@@ -28,13 +28,6 @@ const EXCLUDED_PREFIXES = [
   "app/reference/", // sanctioned dense technical surface
   "components/reference/", // sanctioned dense technical surface
 ];
-const EXCLUDED_FILES = new Set([
-  "components/projects/ProjectDetailProofs.tsx", // sanctioned on-chain record panel
-  // The old /reference surface, folded into /learn behind AdvancedDetails —
-  // the ONE sanctioned dense technical panel (plan §4.8) + its block ticker.
-  "components/about/ParametersPanel.tsx",
-  "components/shell/BlockTicker.tsx",
-]);
 
 /**
  * RATCHET BASELINE — the Tier-3 leaks present when the guard landed
@@ -97,7 +90,6 @@ function scan(): Record<string, string[]> {
     for (const file of walk(join(SRC, root))) {
       const rel = relative(SRC, file).replaceAll("\\", "/");
       if (EXCLUDED_PREFIXES.some((p) => rel.startsWith(p))) continue;
-      if (EXCLUDED_FILES.has(rel)) continue;
       const texts = extractVisibleText(readFileSync(file, "utf8"));
       const hits = new Set<string>();
       for (const term of BANNED_PRIMARY_UI_TERMS) {

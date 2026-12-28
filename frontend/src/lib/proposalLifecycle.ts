@@ -27,7 +27,7 @@ export interface VotingWindow {
   /** Remaining window: blocks for kind "block", SECONDS for kind "timestamp". */
   blocksRemaining: number;
   closed: boolean;
-  /** Unit-correct remaining label, e.g. "5 blocks" or "4m 30s". Locally blocks
+  /** Unit-correct remaining label, e.g. "5 blocks" or "about 5 minutes". Locally blocks
    * advance with activity (a few seconds each), so the block label is more
    * honest than a wall-clock estimate. Only meaningful while open. */
   remainingLabel: string;
@@ -43,9 +43,9 @@ export interface VotingWindow {
 }
 
 function formatRemainingSeconds(s: number): string {
-  if (s >= 3600) return `${Math.floor(s / 3600)}h ${Math.floor((s % 3600) / 60)}m`;
-  if (s >= 60) return `${Math.floor(s / 60)}m ${s % 60}s`;
-  return `${s}s`;
+  if (s < 60) return "less than a minute";
+  const [n, unit] = s < 3600 ? [Math.round(s / 60), "minute"] : [Math.round(s / 3600), "hour"];
+  return `about ${n} ${unit}${n === 1 ? "" : "s"}`;
 }
 
 function formatWallClockDeadline(deadlineSec: number): string {

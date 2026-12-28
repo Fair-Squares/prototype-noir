@@ -85,7 +85,7 @@ describe("demo sessions", () => {
 
   it("starts a new demo when the cookie is unreadable", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    for (const bad of ["v1.1.garbage", "v1.9.x", "v1.2.abc", "v0.1.old"]) {
+    for (const bad of ["v2.1.garbage", "v2.9.x", "v2.2.abc", "v1.1.old"]) {
       const v = new Visitor();
       v.cookies.set("fs_demo", bad);
       expect(await v.deposited()).toBe(0);

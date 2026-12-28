@@ -85,7 +85,7 @@ describe("votingWindowFor", () => {
       expect(w.kind).toBe("timestamp");
       expect(w.unknown).toBe(false);
       expect(w.closed).toBe(false);
-      expect(w.remainingLabel).toMatch(/^\d+m \d+s$/);
+      expect(w.remainingLabel).toMatch(/^about \d+ minutes$/);
       // The closes-at label is a clock time, never "block <unix-timestamp>".
       expect(w.closesAtLabel).not.toMatch(/block/);
     });

@@ -406,14 +406,6 @@ html { scroll-padding-top: 5.5rem; }
 .alert-warning { border-color: rgba(178,107,0,0.25);  background: var(--color-warning-bg); }
 .alert-danger  { border-color: rgba(192,53,59,0.25);  background: var(--color-danger-bg); }
 
-/* ───────────────────────────────────────────────────────────────────────────
-   Stepper marker / connector done-state — the completed-step accent (success).
-   Active (magenta) + upcoming states stay as brand utility classes.
-   ─────────────────────────────────────────────────────────────────────── */
-
-.stepper-marker-done    { border-color: var(--color-success); background: var(--color-success); color: #fff; }
-.stepper-connector-done { background: var(--color-success); }
-
 /* Slider in a story. */
 .range-teal {
   -webkit-appearance: none;

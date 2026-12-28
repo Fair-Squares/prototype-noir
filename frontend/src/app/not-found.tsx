@@ -1,19 +1,16 @@
-import Link from "next/link";
-import { EmptyState, PageHeader } from "@/components/ui";
+import { Page } from "@/components/shell/Page";
+import { Button } from "@/components/ui";
 
 export default function NotFound() {
   return (
-    <div className="space-y-6">
-      <PageHeader eyebrow="404" title="Page not found" />
-      <EmptyState
-        title="That page does not exist"
-        description="The page you are looking for may have moved or never existed."
-        action={
-          <Link href="/" className="btn btn-secondary">
-            Back to overview
-          </Link>
-        }
-      />
-    </div>
+    <Page>
+      <h1>Nobody lives at this address</h1>
+      <p className="mt-5 max-w-[40rem] text-[1.1875rem] text-text-2">
+        The page doesn&apos;t exist, or it moved. The street still does.
+      </p>
+      <Button href="/" className="mt-8">
+        Back to the street
+      </Button>
+    </Page>
   );
 }

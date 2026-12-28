@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Clipboard } from "@/components/street/props";
-import { Button } from "@/components/ui";
+import { Button, Choices } from "@/components/ui";
 import { councilReview } from "@/lib/contracts";
 import { formatEUR } from "@/lib/format";
 import { splitTitle } from "@/lib/homes";
@@ -16,7 +16,7 @@ import {
   runStoryAction,
   type CouncilAnswer,
 } from "@/lib/stories";
-import { Choices, StoriesAreOff, StoryFrame, StoryLoading } from "./StoryFrame";
+import { StoriesAreOff, StoryFrame, StoryLoading } from "./StoryFrame";
 import { StoryEnd } from "./StoryEnd";
 import { useStory } from "./useStory";
 

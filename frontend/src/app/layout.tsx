@@ -7,6 +7,7 @@ import SkipLink from "@/components/shell/SkipLink";
 import TopBar from "@/components/shell/TopBar";
 import BottomNav from "@/components/shell/BottomNav";
 import { Footer } from "@/components/shell/Footer";
+import { DEMO_DESCRIPTION, SITE_URL } from "@/lib/site";
 
 // Body — DM Sans, the geometric-humanist companion to Nexa (per the Fair Squares
 // design system). Variable font, self-hosted via next/font — no render-blocking
@@ -30,10 +31,12 @@ const nexa = localFont({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://proto.fair-squares.nl"),
+  metadataBase: new URL(SITE_URL),
   title: { default: "Fair Squares demo", template: "%s | Fair Squares demo" },
-  description:
-    "Follow a saver, a family, a home seller and a housing council member through a housing fund owned by its members. A demo with made-up money.",
+  description: DEMO_DESCRIPTION,
+  applicationName: "Fair Squares demo",
+  openGraph: { siteName: "Fair Squares demo", type: "website", locale: "en" },
+  twitter: { card: "summary_large_image" },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

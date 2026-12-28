@@ -28,6 +28,11 @@ const nextConfig: NextConfig = {
     ];
   },
 
+  // Crawlers may call the API to draw a page, but its JSON is not a page itself.
+  async headers() {
+    return [{ source: "/api/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex" }] }];
+  },
+
   // Build output dir. Defaults to ".next" (unchanged for docker / next start);
   // set NEXT_DIST_DIR to build into an isolated folder without clobbering a
   // running production server's ".next".

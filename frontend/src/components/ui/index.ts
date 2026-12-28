@@ -20,17 +20,8 @@ export type { DataTableProps, Column, ColumnAlign } from "./DataTable";
 export { StatusChip } from "./StatusChip";
 export type { StatusChipProps, StatusKind } from "./StatusChip";
 
-export { ModelledChip } from "./ModelledChip";
-export type { ModelledChipProps } from "./ModelledChip";
-
-export { ProofChip } from "./ProofChip";
-export type { ProofChipProps, ProofState } from "./ProofChip";
-
 export { Tabs } from "./Tabs";
 export type { TabsProps, TabItem } from "./Tabs";
-
-export { Stepper } from "./Stepper";
-export type { StepperProps, Step } from "./Stepper";
 
 export { FormField } from "./FormField";
 export type { FormFieldProps } from "./FormField";
@@ -54,11 +45,12 @@ export type { LoadingSkeletonProps, SkeletonRowProps } from "./LoadingSkeleton";
 export { ActionBar } from "./ActionBar";
 export type { ActionBarProps } from "./ActionBar";
 
-export { ProofRail } from "./ProofRail";
-export type { ProofRailProps, ProofRailItem } from "./ProofRail";
-
 export { Tooltip, InfoDot } from "./Tooltip";
 export type { TooltipProps, InfoDotProps } from "./Tooltip";
 
 export { AdvancedDetails } from "./AdvancedDetails";
 export type { AdvancedDetailsProps } from "./AdvancedDetails";
+
+export { NoticeBar } from "./NoticeBar";
+
+export { Choices } from "./Choices";

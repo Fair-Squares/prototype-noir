@@ -134,23 +134,7 @@ export const HOME_GROUPS: ReadonlyArray<{
   },
 ];
 
-export const STAGE_LABEL: Record<HomeStage, string> = {
-  review: "With the housing council",
-  ready: "Approved by the council",
-  voting: "Voting open",
-  counting: "Voting ended",
-  waiting: "Approved",
-  owned: "Owned by the fund",
-  turned_down: "Turned down by the council",
-  voted_down: "Rejected",
-};
-
-/** The highest monthly rent the members agreed to for a home, floored at each
- *  step exactly like the contract; null when no promise is attached. */
-export function rentPromise(proposal: Proposal): { monthlyEur: number; years: number } | null {
-  if (!proposal.covenant?.isSet) return null;
-  const yearly = Math.floor((proposal.amount * proposal.covenant.rentCeilingBps) / 10_000);
-  return { monthlyEur: Math.floor(yearly / 12), years: proposal.covenant.lockYears };
+/** For how many years the agreed rent ceiling holds; null without one. */
+export function rentYears(proposal: Proposal): number | null {
+  return proposal.covenant?.isSet ? proposal.covenant.lockYears : null;
 }
-
-

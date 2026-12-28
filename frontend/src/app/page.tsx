@@ -1,10 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { JsonLd } from "@/components/shell/JsonLd";
 import { Page } from "@/components/shell/Page";
 import { Street } from "@/components/street/Street";
+import { DEMO_DESCRIPTION, ORGANIZATION_ID, SITE_URL } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: { absolute: "Fair Squares demo: step inside the housing fund" },
+  alternates: { canonical: "/" },
 };
 
 /** A name in the circle, linked to that person's story. */
@@ -19,6 +22,20 @@ function Person({ href, children }: { href: string; children: string }) {
 export default function StoriesPage() {
   return (
     <>
+      <JsonLd
+        data={{
+          "@type": "WebApplication",
+          "@id": `${SITE_URL}/#demo`,
+          name: "Fair Squares demo",
+          url: `${SITE_URL}/`,
+          description: DEMO_DESCRIPTION,
+          applicationCategory: "EducationalApplication",
+          operatingSystem: "Any",
+          inLanguage: "en",
+          isAccessibleForFree: true,
+          publisher: { "@type": "Organization", "@id": ORGANIZATION_ID, name: "Fair Squares", url: "https://fair-squares.nl/" },
+        }}
+      />
       <Page className="lg:pt-16">
         <div className="lg:flex lg:items-end lg:justify-between lg:gap-12">
           <h1 className="max-w-[13ch] text-[clamp(2.5rem,7vw,4.5rem)] leading-[0.98]">

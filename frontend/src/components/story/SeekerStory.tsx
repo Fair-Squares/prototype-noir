@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Keys } from "@/components/street/props";
-import { Alert, Button } from "@/components/ui";
+import { Alert, Button, Choices } from "@/components/ui";
 import {
   DAYS_IN_MONTH,
   OVERBURDEN_DAYS,
@@ -12,7 +12,7 @@ import {
 } from "@/lib/everyday";
 import { storyPerson } from "@/lib/people";
 import { SEEKER_STEPS, runStoryAction } from "@/lib/stories";
-import { Choices, StoriesAreOff, StoryFrame, StoryLoading, type StoryStep } from "./StoryFrame";
+import { StoriesAreOff, StoryFrame, StoryLoading, type StoryStep } from "./StoryFrame";
 import { StoryEnd } from "./StoryEnd";
 import { useStory } from "./useStory";
 
