@@ -14,6 +14,13 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { DEMO_ACCOUNT_INDEX, DEMO_PROPOSAL_ID } from "./demoJourney";
 import { sharePriceFromBps, shareValueAtPurchase } from "./shareValue";
+import {
+  COUNCIL_ACCOUNT_INDEX,
+  COUNCIL_LISTING_ID,
+  MEMBER_ACCOUNT_INDEX,
+  SEEKER_PROPOSAL_ID,
+  SELLER_ACCOUNT_INDEX,
+} from "./stories";
 
 // ── Accounts ─────────────────────────────────────────────────────────────────
 
@@ -117,6 +124,9 @@ interface SimAccountState {
  *  codes, quality score is the floor average of council scores. */
 export interface SimListing {
   id: number;
+  /** The owner's own name for the home. Simulation only: the contracts store
+   *  no titles, so live listings come without one. */
+  title?: string;
   proposer: string;
   askEur: number;
   /** Appraiser-attested MONTHLY market rent (EUR) — the J3 baseline anchor. */
@@ -384,6 +394,7 @@ function createInitialState(): SimState {
     lockedFsft: 350,
     fsftVotingAttested: true,
     fsftRewardsAttested: false,
+    councilRole: true,
   };
   accounts[SIM_ACCOUNTS[3].address] = {
     eurBalance: 25_000,
@@ -396,6 +407,7 @@ function createInitialState(): SimState {
     lockedFsft: 0,
     fsftVotingAttested: false,
     fsftRewardsAttested: false,
+    propertyOwnerRole: true,
   };
   accounts[SIM_ACCOUNTS[4].address] = {
     eurBalance: 15_000,
@@ -434,11 +446,10 @@ function createInitialState(): SimState {
     proposals: [
       {
         id: 0,
-        // Matches the Maashaven dossier (projectDossier.ts) by both id and title
-        // slug, so the featured-project story is coherent in simulation too —
-        // not just on the live demo network (whose seed script titles it the same).
+        // The title connects this home to its background in exampleProject.ts.
+        // The live network's seed script (scripts/seed-fsft.sh) uses the same one.
         title: "Maashaven Wonen — Rotterdam",
-        description: "Close the documented financing gap (onrendabele top) for 20 affordable homes in Rotterdam-Zuid, under a 20-year affordability covenant.",
+        description: "Twenty homes in the south of Rotterdam for people like nurses, teachers and bus drivers. The rent would stay capped for twenty years.",
         descHash: "0x6d616173686176656e5f776f6e656e5f726f7474657264616d00000000000000",
         amount: 210_000,
         yesVotes: 1,
@@ -461,8 +472,8 @@ function createInitialState(): SimState {
       },
       {
         id: 1,
-        title: "Refurbish social housing units in Rotterdam",
-        description: "Allocate budget to improve insulation and lower utility costs for tenants.",
+        title: "Warmer flats — Rotterdam",
+        description: "New insulation and windows for a block of older flats, so the people living there spend less on heating.",
         descHash: "0x726f7474657264616d5f72656675726269736800000000000000000000000000",
         amount: 95_000,
         yesVotes: 1,
@@ -481,8 +492,8 @@ function createInitialState(): SimState {
       },
       {
         id: 2,
-        title: "Reserve capital for two Hague family homes",
-        description: "Prepare for a dual purchase pending final legal checks and tenant transfer.",
+        title: "Two family homes — The Hague",
+        description: "Two houses with a garden, sold together by the same owner. The families who rent them now could stay.",
         descHash: "0x68616775655f66616d696c795f686f6d65730000000000000000000000000000",
         amount: 175_000,
         yesVotes: 0,
@@ -504,8 +515,8 @@ function createInitialState(): SimState {
         // funded earlier, payout fully collected pro-rata to deposits at the
         // time (test1 €120k → 18,000, test2 €80k → 12,000 of €200k).
         id: 3,
-        title: "Starter homes — Utrecht",
-        description: "Two starter homes for young key workers, funded before this demo began.",
+        title: "Family homes — Utrecht",
+        description: "Two small family homes near a primary school. The fund bought them before this demo began.",
         descHash: "0x7574726563687400000000000000000000000000000000000000000000000000",
         amount: 30_000,
         yesVotes: 2,
@@ -521,10 +532,30 @@ function createInitialState(): SimState {
         distributionSnapshotDeposits: 200_000,
         distributionClaimed: 30_000,
         claimedBy: [SIM_ACCOUNTS[1].address, SIM_ACCOUNTS[2].address],
+        covenant: { isSet: true, rentCeilingBps: 350, lockYears: 20 },
       },
     ],
     nextProposalId: 4,
     acquisitionByProperty: { 3: 30_000 },
+    // The Utrecht rent promise is already in force, like any bought home's.
+    covenantSyncedByProperty: { 3: { rentCeilingBps: 350, lockYears: 20 } },
+    // One home waits for the housing council, so its story has something to review.
+    listings: [
+      {
+        id: COUNCIL_LISTING_ID,
+        title: "Corner house — Dordrecht",
+        proposer: SIM_ACCOUNTS[1].address,
+        askEur: 165_000,
+        marketRentRefEur: 1_050,
+        dossierHash: "0x636f726e65725f686f7573655f646f72647265636874000000000000000000",
+        status: 1,
+        approvals: 0,
+        scoreSum: 0,
+        approvedBy: [],
+        createdAt: now - 20,
+      },
+    ],
+    nextListingId: COUNCIL_LISTING_ID + 1,
     dex: {
       nextOrderId: 3,
       nextTradeId: 2,
@@ -667,7 +698,7 @@ export function simGetVotingEligibility(address: string): SimVotingEligibility {
       hasFsftVotingAttestation: acct.fsftVotingAttested,
       privateFsftProofMode,
       canVote: false,
-      reason: "Investor role required. Complete KYC first.",
+      reason: "Only members can vote. Become a member first.",
     };
   }
   if (canVote) {
@@ -688,22 +719,22 @@ export function simGetVotingEligibility(address: string): SimVotingEligibility {
     hasFsftVotingAttestation: acct.fsftVotingAttested,
     privateFsftProofMode,
     canVote: false,
-    reason: "Voting requires a fund position: a deposit or FSFT exposure.",
+    reason: "Only people with money in the fund can vote. Put something in first.",
   };
 }
 
 export function simAttestFsftForVoting(address: string): { success: boolean; error?: string } {
   const acct = getOrCreateAccount(address);
-  if (!acct.investorRole) return { success: false, error: "Investor role required" };
-  if (acct.fsftBalance <= 0) return { success: false, error: "No FSFT exposure found to attest" };
+  if (!acct.investorRole) return { success: false, error: "Become a member of the fund first." };
+  if (acct.fsftBalance <= 0) return { success: false, error: "You don't have any shares yet." };
   acct.fsftVotingAttested = true;
   return { success: true };
 }
 
 export function simAttestFsftForRewards(address: string): { success: boolean; error?: string } {
   const acct = getOrCreateAccount(address);
-  if (!acct.investorRole) return { success: false, error: "Investor role required" };
-  if (acct.fsftBalance <= 0) return { success: false, error: "Hold FSFT before attesting for FSFT reward bucket" };
+  if (!acct.investorRole) return { success: false, error: "Become a member of the fund first." };
+  if (acct.fsftBalance <= 0) return { success: false, error: "You don't have any shares yet." };
   acct.fsftRewardsAttested = true;
   return { success: true };
 }
@@ -846,10 +877,10 @@ function simClaimableRent(s: SimState, acct: SimAccountState): number {
  */
 export function simClaimRent(address: string): { success: boolean; error?: string; claimed?: number } {
   const s = getState();
-  if (s.fund.isPaused) return { success: false, error: "Fund is paused" };
+  if (s.fund.isPaused) return { success: false, error: "The fund is closed for a moment." };
   const acct = getOrCreateAccount(address);
   const claimable = simClaimableRent(s, acct);
-  if (claimable <= 0) return { success: false, error: "No claimable rent" };
+  if (claimable <= 0) return { success: false, error: "There is no rent waiting for you." };
   acct.eurBalance += claimable;
   acct.rentWithdrawn = (acct.rentWithdrawn ?? 0) + claimable;
   return { success: true, claimed: claimable };
@@ -863,15 +894,15 @@ export function simClaimRent(address: string): { success: boolean; error?: strin
  */
 export function simReinvestRent(address: string): { success: boolean; error?: string; reinvested?: number } {
   const s = getState();
-  if (s.fund.isPaused) return { success: false, error: "Fund is paused" };
+  if (s.fund.isPaused) return { success: false, error: "The fund is closed for a moment." };
   const acct = getOrCreateAccount(address);
-  if (!acct.investorRole) return { success: false, error: "Investor role required" };
+  if (!acct.investorRole) return { success: false, error: "Become a member of the fund first." };
   const claimable = simClaimableRent(s, acct);
-  if (claimable <= 0) return { success: false, error: "No claimable rent" };
+  if (claimable <= 0) return { success: false, error: "There is no rent waiting for you." };
+  acct.depositLots = [...depositLotsOf(acct), claimable];
   acct.depositedAmount += claimable;
   // S6: reinvested rent re-enters as its own deposit lot (mirrors the on-chain
   // path, where reinvest_rent appends a new deposit record/note).
-  acct.depositLots = [...depositLotsOf(acct), claimable];
   s.fund.totalDeposits += claimable;
   acct.rentReinvested = (acct.rentReinvested ?? 0) + claimable;
   // Keep the parked-capital allocation consistent with simDeposit.
@@ -959,14 +990,15 @@ export function simDeposit(address: string, amount: number): { success: boolean;
   const s = getState();
   const acct = getOrCreateAccount(address);
 
-  if (s.fund.isPaused) return { success: false, error: "Fund is paused" };
-  if (amount <= 0) return { success: false, error: "Amount must be positive" };
-  if (acct.eurBalance - acct.lockedEur < amount) return { success: false, error: "Insufficient EUR balance" };
-  if (!acct.investorRole) return { success: false, error: "Investor role required" };
+  if (s.fund.isPaused) return { success: false, error: "The fund is closed for a moment." };
+  if (amount <= 0) return { success: false, error: "Fill in an amount above zero." };
+  if (acct.eurBalance - acct.lockedEur < amount) return { success: false, error: "You don't have that much money." };
+  if (!acct.investorRole) return { success: false, error: "Become a member of the fund first." };
 
   acct.eurBalance -= amount;
-  acct.depositedAmount += amount;
+  // Read the lots first: an account without any gets one made from its total.
   acct.depositLots = [...depositLotsOf(acct), amount];
+  acct.depositedAmount += amount;
   s.fund.totalDeposits += amount;
 
   const targetInDefi = Math.floor((s.fund.totalDeposits * s.fund.parkedAllocationBps) / 10_000);
@@ -993,9 +1025,9 @@ export function simWithdraw(address: string, amount: number): { success: boolean
   const s = getState();
   const acct = getOrCreateAccount(address);
 
-  if (s.fund.isPaused) return { success: false, error: "Fund is paused" };
-  if (amount <= 0) return { success: false, error: "Amount must be positive" };
-  if (acct.depositedAmount < amount) return { success: false, error: "Insufficient deposited balance" };
+  if (s.fund.isPaused) return { success: false, error: "The fund is closed for a moment." };
+  if (amount <= 0) return { success: false, error: "Fill in an amount above zero." };
+  if (acct.depositedAmount < amount) return { success: false, error: "You haven't put that much in." };
 
   // S6 parity with the live whole-note constraint: a withdrawal takes one
   // whole deposit, picked from the lots the UI listed.
@@ -1004,12 +1036,12 @@ export function simWithdraw(address: string, amount: number): { success: boolean
   if (lotIndex === -1) {
     return {
       success: false,
-      error: "No deposit of that exact amount — pick one of your deposits to withdraw.",
+      error: "Pick one of the amounts you put in.",
     };
   }
 
   const available = s.fund.totalDeposits - s.fund.totalInDefi - s.fund.totalAllocated;
-  if (amount > available) return { success: false, error: "Insufficient available fund balance" };
+  if (amount > available) return { success: false, error: "The fund doesn't have enough free money for that right now." };
 
   lots.splice(lotIndex, 1);
   acct.depositedAmount -= amount;
@@ -1083,21 +1115,23 @@ export function simSubmitListing(
   proposerAddress: string,
   askEur: number,
   marketRentRefEur: number,
-  dossierHash: string
+  dossierHash: string,
+  title?: string
 ): { success: boolean; listing?: SimListing; error?: string } {
   const s = getState();
   const proposer = getOrCreateAccount(proposerAddress);
   if (!(proposer.propertyOwnerRole ?? false)) {
-    return { success: false, error: "Property owner role required to submit a listing" };
+    return { success: false, error: "Only a home owner can offer a home." };
   }
-  if (askEur <= 0) return { success: false, error: "Ask must be positive" };
-  if (marketRentRefEur <= 0) return { success: false, error: "Market rent reference required" };
-  if (!dossierHash || dossierHash === "0x0") return { success: false, error: "Dossier hash required" };
+  if (askEur <= 0) return { success: false, error: "Fill in a price above zero." };
+  if (marketRentRefEur <= 0) return { success: false, error: "Fill in what a home like this rents for." };
+  if (!dossierHash || dossierHash === "0x0") return { success: false, error: "Add the papers of the home first." };
 
   const id = s.nextListingId ?? 0;
   s.nextListingId = id + 1;
   const listing: SimListing = {
     id,
+    title,
     proposer: proposerAddress,
     askEur,
     marketRentRefEur,
@@ -1121,11 +1155,11 @@ export function simCouncilReview(
   const s = getState();
   const councillor = getOrCreateAccount(councillorAddress);
   if (!(councillor.councilRole ?? false)) {
-    return { success: false, error: "Council role required" };
+    return { success: false, error: "Only the housing council can do this." };
   }
   const listing = getListings(s).find((l) => l.id === listingId);
-  if (!listing) return { success: false, error: "Unknown listing" };
-  if (listing.status !== 1) return { success: false, error: "Listing not under review" };
+  if (!listing) return { success: false, error: "This home isn't on the list." };
+  if (listing.status !== 1) return { success: false, error: "The council has already decided on this home." };
 
   if (action === "reject") {
     listing.status = 4; // LISTING_REJECTED — a single rejection is final
@@ -1136,7 +1170,7 @@ export function simCouncilReview(
     return { success: false, error: "Quality score must be 0-100" };
   }
   if (listing.approvedBy.includes(councillorAddress)) {
-    return { success: false, error: "Councillor already approved" };
+    return { success: false, error: "You have already approved this home." };
   }
   listing.approvedBy.push(councillorAddress);
   listing.approvals += 1;
@@ -1154,8 +1188,8 @@ export function simCreateProposalFromListing(
 ): { success: boolean; proposal?: SimProposal; error?: string } {
   const s = getState();
   const listing = getListings(s).find((l) => l.id === listingId);
-  if (!listing) return { success: false, error: "Unknown listing" };
-  if (listing.status !== 2) return { success: false, error: "Listing not council-approved" };
+  if (!listing) return { success: false, error: "This home isn't on the list." };
+  if (listing.status !== 2) return { success: false, error: "The housing council hasn't approved this home." };
 
   // Inherits the ask so proposal and dossier can't drift (contract parity).
   const created = simCreateProposal(proposerAddress, title, description, listing.askEur);
@@ -1180,7 +1214,7 @@ export function simSetCovenant(
   if (proposal.proposer !== callerAddress) {
     return { success: false, error: "Only the proposer can attach a covenant" };
   }
-  if (proposal.status !== 0) return { success: false, error: "Proposal is not active" };
+  if (proposal.status !== 0) return { success: false, error: "The vote on this home is closed." };
   if (proposal.covenant?.isSet) return { success: false, error: "Covenant already set" };
   if (proposal.yesVotes + proposal.noVotes > 0) {
     return { success: false, error: "Covenant must be set before voting begins" };
@@ -1217,9 +1251,9 @@ export function simCreateProposal(
   const s = getState();
   const proposer = getOrCreateAccount(proposerAddress);
   if (!proposer.investorRole) {
-    return { success: false, error: "Investor role required to create proposals" };
+    return { success: false, error: "Only members can open a vote. Become a member first." };
   }
-  if (amount <= 0) return { success: false, error: "Amount must be positive" };
+  if (amount <= 0) return { success: false, error: "Fill in an amount above zero." };
 
   const id = s.nextProposalId++;
   const proposal: SimProposal = {
@@ -1258,9 +1292,9 @@ export function simCastVote(
 
   const proposal = s.proposals.find((p) => p.id === proposalId);
   if (!proposal) return { success: false, error: "Proposal not found" };
-  if (proposal.status !== 0) return { success: false, error: "Proposal is not active" };
-  if (nowSeconds() >= proposal.deadline) return { success: false, error: "Voting period has ended" };
-  if (proposal.votedBy.includes(address)) return { success: false, error: "Already voted" };
+  if (proposal.status !== 0) return { success: false, error: "The vote on this home is closed." };
+  if (nowSeconds() >= proposal.deadline) return { success: false, error: "The vote on this home has ended." };
+  if (proposal.votedBy.includes(address)) return { success: false, error: "You have already voted on this home." };
 
   proposal.votedBy.push(address);
   if (voteYes) proposal.yesVotes += 1;
@@ -1273,12 +1307,12 @@ export function simCastVote(
 export function simFinalizeProposal(proposalId: number): { success: boolean; error?: string } {
   const proposal = getState().proposals.find((p) => p.id === proposalId);
   if (!proposal) return { success: false, error: "Proposal not found" };
-  if (proposal.status !== 0) return { success: false, error: "Proposal is not active" };
-  if (nowSeconds() < proposal.deadline) return { success: false, error: "Voting window is still open" };
+  if (proposal.status !== 0) return { success: false, error: "The vote on this home is closed." };
+  if (nowSeconds() < proposal.deadline) return { success: false, error: "The vote is still open." };
 
   const totalVotes = proposal.yesVotes + proposal.noVotes;
   if (totalVotes < quorumVotes()) {
-    return { success: false, error: `Quorum not reached: ${totalVotes}/${quorumVotes()} votes` };
+    return { success: false, error: "Too few people have voted for the result to count." };
   }
 
   proposal.status = proposal.yesVotes > proposal.noVotes ? 1 : 2;
@@ -1366,9 +1400,9 @@ export function simMatchNext(): {
   qualityScore?: number;
 } {
   const s = getState();
-  if (s.fund.isPaused) return { success: false, error: "Fund is paused" };
+  if (s.fund.isPaused) return { success: false, error: "The fund is closed for a moment." };
   const queue = s.fundingQueue ?? [];
-  if (queue.length === 0) return { success: false, error: "Funding queue is empty" };
+  if (queue.length === 0) return { success: false, error: "There is no approved home to buy." };
 
   let best: SimQueueEntry | null = null;
   for (const pid of queue) {
@@ -1376,7 +1410,7 @@ export function simMatchNext(): {
     if (!entry || !entry.fundable) continue;
     if (!best || simQueuePriority(entry) > simQueuePriority(best)) best = entry;
   }
-  if (!best) return { success: false, error: "No fundable proposal in queue" };
+  if (!best) return { success: false, error: "The fund doesn't have enough free money for the next home." };
 
   const winner = best;
   const proposal = s.proposals.find((p) => p.id === winner.proposalId)!;
@@ -1421,7 +1455,7 @@ export function simMatchNext(): {
 export function simExecuteProposal(proposalId: number): { success: boolean; error?: string; fsftMinted?: number } {
   const proposal = getState().proposals.find((p) => p.id === proposalId);
   if (!proposal) return { success: false, error: "Proposal not found" };
-  if (proposal.status !== 1) return { success: false, error: "Proposal must be Passed first (finalize it)" };
+  if (proposal.status !== 1) return { success: false, error: "The members haven't approved this home yet." };
   proposal.status = 3;
   return { success: true };
 }
@@ -1434,7 +1468,7 @@ export function simOpenDistribution(proposalId: number): { success: boolean; err
   if (proposal.distributionOpened) return { success: false, error: "Distribution already open" };
 
   const available = s.fund.totalDeposits - s.fund.totalInDefi - s.fund.totalAllocated;
-  if (proposal.amount > available) return { success: false, error: "Insufficient available fund balance" };
+  if (proposal.amount > available) return { success: false, error: "The fund doesn't have enough free money for that right now." };
   if (s.fund.totalDeposits <= 0) return { success: false, error: "No deposits in fund" };
 
   proposal.distributionOpened = true;
@@ -1473,11 +1507,11 @@ export function simClaimDistribution(
   const s = getState();
   const proposal = s.proposals.find((p) => p.id === proposalId);
   if (!proposal) return { success: false, error: "Proposal not found" };
-  if (!proposal.distributionOpened) return { success: false, error: "Distribution is not open" };
-  if (proposal.claimedBy.includes(address)) return { success: false, error: "Already claimed" };
+  if (!proposal.distributionOpened) return { success: false, error: "The shares of this home aren't being handed out yet." };
+  if (proposal.claimedBy.includes(address)) return { success: false, error: "You already have your shares in this home." };
 
   const claimable = simGetClaimableAmount(proposalId, address);
-  if (claimable <= 0) return { success: false, error: "No claimable amount" };
+  if (claimable <= 0) return { success: false, error: "There are no shares waiting for you in this home." };
 
   const acct = getOrCreateAccount(address);
   acct.fsftBalance += claimable;
@@ -1605,7 +1639,7 @@ export function simPlaceDexOrder(
   expireOpenOrders(state);
 
   if (!acct.investorRole) return { success: false, error: "Complete KYC to trade FSFT/EUR." };
-  if (amount <= 0) return { success: false, error: "Amount must be positive" };
+  if (amount <= 0) return { success: false, error: "Fill in an amount above zero." };
 
   const reference = getReferenceFsftPriceEur(state);
   const { min, max } = allowedPriceBand(reference);
@@ -1882,7 +1916,7 @@ export function simGetRewardsOverview() {
 export function simClaimRewards(address: string): { success: boolean; error?: string; claimed?: number } {
   const state = getState();
   const acct = getOrCreateAccount(address);
-  if (!acct.investorRole) return { success: false, error: "Investor role required" };
+  if (!acct.investorRole) return { success: false, error: "Become a member of the fund first." };
 
   const { claimable, uptoEpoch } = computeRewardsForAddress(address);
   if (claimable < 1) {
@@ -2048,14 +2082,182 @@ export function simDemoCloseVoteAndFund(): { success: boolean; error?: string; a
   return { success: true, approved: true };
 }
 
-/** Demo shortcut for a month passing: tenants of the featured home pay one
- *  month of ROR rent into the shared pool. */
+/** Demo shortcut for a year passing. The other members collect their shares in
+ *  the home, as they would have by then, so the rent is split the way it would
+ *  be in a full fund. Then the tenants pay twelve months of rent, each through
+ *  the ordinary monthly rent check. */
 export function simDemoCollectRent(): { success: boolean; error?: string; amount?: number } {
   const s = getState();
   const proposal = demoProposal(s);
   if (proposal.status !== 3) return { success: false, error: "The home has not been bought yet" };
-  const amount = demoMonthlyRent(s, proposal);
-  const recorded = simRecordRent(proposal.id, amount);
-  if (!recorded.success) return recorded;
-  return { success: true, amount };
+  for (const { address } of SIM_ACCOUNTS) {
+    if (address === demoAddress() || simGetClaimableAmount(proposal.id, address) <= 0) continue;
+    const claimed = simClaimDistribution(proposal.id, address);
+    if (!claimed.success) return claimed;
+  }
+  const monthly = demoMonthlyRent(s, proposal);
+  for (let month = 0; month < 12; month++) {
+    const recorded = simRecordRent(proposal.id, monthly);
+    if (!recorded.success) return recorded;
+  }
+  return { success: true, amount: monthly * 12 };
+}
+
+// ── The other demo stories (seller, housing council, home seeker) ─────────────
+//
+// Same rule as the saver's story above: a visitor's own steps use the ordinary
+// API routes. These functions only play the parts of other people (the council,
+// voting members, the fund office) or the passage of time, and each one calls
+// the same sim functions the regular routes call.
+
+type SimStepResult = { success: boolean; error?: string };
+
+/** Ceiling and term for homes that arrive through a story, the same promise
+ *  the seeded homes carry. */
+const STORY_RENT_CEILING_BPS = 350;
+const STORY_LOCK_YEARS = 20;
+
+function simAddress(index: number): string {
+  const account = SIM_ACCOUNTS.find((a) => a.index === index);
+  if (!account) throw new Error(`Account ${index} missing from SIM_ACCOUNTS`);
+  return account.address;
+}
+
+/** A home as the stories follow it, from offer to purchase. */
+export interface SimStoryHome {
+  listingId: number;
+  title: string;
+  askEur: number;
+  /** 1 submitted, 2 council approved, 3 put to the members, 4 turned down. */
+  listingStatus: number;
+  proposalId: number | null;
+  /** 0 voting, 1 approved, 2 voted down, 3 bought; null before the vote. */
+  proposalStatus: number | null;
+  yesVotes: number;
+  noVotes: number;
+  /** The fund has enough free money for it right now. */
+  affordable: boolean;
+}
+
+export interface SimStoryHomes {
+  seller: { index: number; address: string; home: SimStoryHome | null };
+  council: { index: number; address: string; home: SimStoryHome };
+}
+
+function storyHome(s: SimState, listing: SimListing): SimStoryHome {
+  const proposal =
+    listing.proposalId === undefined
+      ? null
+      : (s.proposals.find((p) => p.id === listing.proposalId) ?? null);
+  const available = s.fund.totalDeposits - s.fund.totalInDefi - s.fund.totalAllocated;
+  return {
+    listingId: listing.id,
+    title: listing.title ?? `Home ${listing.id + 1}`,
+    askEur: listing.askEur,
+    listingStatus: listing.status,
+    proposalId: proposal?.id ?? null,
+    proposalStatus: proposal?.status ?? null,
+    yesVotes: proposal?.yesVotes ?? 0,
+    noVotes: proposal?.noVotes ?? 0,
+    affordable: listing.askEur <= available,
+  };
+}
+
+/** The home the demo seller offered most recently, if any. */
+function sellerListing(s: SimState): SimListing | null {
+  const seller = simAddress(SELLER_ACCOUNT_INDEX);
+  return getListings(s).filter((l) => l.proposer === seller).at(-1) ?? null;
+}
+
+export function simGetStoryHomes(): SimStoryHomes {
+  const s = getState();
+  const mine = sellerListing(s);
+  const underReview = getListings(s).find((l) => l.id === COUNCIL_LISTING_ID);
+  if (!underReview) throw new Error(`Listing ${COUNCIL_LISTING_ID} missing from the simulation`);
+  return {
+    seller: {
+      index: SELLER_ACCOUNT_INDEX,
+      address: simAddress(SELLER_ACCOUNT_INDEX),
+      home: mine ? storyHome(s, mine) : null,
+    },
+    council: {
+      index: COUNCIL_ACCOUNT_INDEX,
+      address: simAddress(COUNCIL_ACCOUNT_INDEX),
+      home: storyHome(s, underReview),
+    },
+  };
+}
+
+/** Put a council-approved home to the members with its rent promise attached,
+ *  open for a day like the seeded votes. */
+function openStoryVote(listing: SimListing, proposer: string): SimStepResult {
+  const created = simCreateProposalFromListing(
+    proposer,
+    listing.id,
+    listing.title ?? `Home ${listing.id + 1}`,
+    "Checked by the housing council and put to the members."
+  );
+  if (!created.success || !created.proposal) return { success: false, error: created.error };
+  created.proposal.deadline = nowSeconds() + SEEDED_VOTING_WINDOW_SECONDS;
+  return simSetCovenant(proposer, created.proposal.id, STORY_RENT_CEILING_BPS, STORY_LOCK_YEARS);
+}
+
+/** Seller's story: the housing council approves the home and it goes to a vote. */
+export function simDemoCouncilApprovesSeller(): SimStepResult {
+  const listing = sellerListing(getState());
+  if (!listing) return { success: false, error: "No home has been offered yet" };
+  const reviewed = simCouncilReview(simAddress(COUNCIL_ACCOUNT_INDEX), listing.id, "approve", 80);
+  if (!reviewed.success) return reviewed;
+  return openStoryVote(listing, simAddress(MEMBER_ACCOUNT_INDEX));
+}
+
+/** Seller's story: the members vote yes and the vote closes. */
+export function simDemoMembersApproveSeller(): SimStepResult {
+  const s = getState();
+  const listing = sellerListing(s);
+  const proposal = s.proposals.find((p) => p.id === listing?.proposalId);
+  if (!proposal) return { success: false, error: "The members are not voting on this home yet" };
+  if (proposal.status !== 0) return { success: false, error: "The vote on this home is already closed" };
+  for (const index of [MEMBER_ACCOUNT_INDEX, COUNCIL_ACCOUNT_INDEX]) {
+    const address = simAddress(index);
+    if (proposal.votedBy.includes(address)) continue;
+    const voted = simCastVote(address, proposal.id, true);
+    if (!voted.success) return voted;
+  }
+  proposal.deadline = nowSeconds() - 1;
+  return simFinalizeProposal(proposal.id);
+}
+
+/** Seller's story: the fund buys approved homes, best-reviewed first, until it
+ *  reaches the seller's or runs out of free money. */
+export function simDemoBuySellerHome(): SimStepResult {
+  const s = getState();
+  const listing = sellerListing(s);
+  const proposal = s.proposals.find((p) => p.id === listing?.proposalId);
+  if (!proposal) return { success: false, error: "The members have not approved this home yet" };
+  for (let left = simGetFundingQueue().length; left > 0 && proposal.status === 1; left--) {
+    const matched = simMatchNext();
+    if (!matched.success) return matched;
+  }
+  return proposal.status === 3
+    ? { success: true }
+    : { success: false, error: "The members have not approved this home yet" };
+}
+
+/** Council's story: the approved home goes to the members. */
+export function simDemoOpenCouncilVote(): SimStepResult {
+  const listing = getListings(getState()).find((l) => l.id === COUNCIL_LISTING_ID);
+  if (!listing) return { success: false, error: "This home isn't on the list." };
+  return openStoryVote(listing, simAddress(COUNCIL_ACCOUNT_INDEX));
+}
+
+/** Home seeker's story: ask for a tenth more rent than members agreed to. The
+ *  attempt goes through the ordinary rent check, which must turn it down. */
+export function simDemoTryHigherRent(): { refused: boolean } {
+  const policy = simGetPropertyRentPolicy(SEEKER_PROPOSAL_ID);
+  if (policy.maxMonthlyRent === null) {
+    throw new Error(`Home ${SEEKER_PROPOSAL_ID} has no rent promise in force`);
+  }
+  const attempt = simRecordRent(SEEKER_PROPOSAL_ID, Math.ceil(policy.maxMonthlyRent * 1.1));
+  return { refused: !attempt.success };
 }

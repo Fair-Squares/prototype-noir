@@ -392,9 +392,9 @@ cd frontend && npm run test:watch
 
 Config: `frontend/vitest.config.ts` (node env, `@/` alias mirrors tsconfig);
 tests live in `frontend/src/lib/__tests__/`. Current coverage: `proposalLifecycle`
-(status/voting-window/quorum/"Voting ended"), `projectDossier` (slug resolution,
-`getProjectDossier` returns `null` when unauthored, `aggregateImpact`,
-`modelledRorRent` = the €500K@3%→€1,250/mo example), and an emission **parity
+(status/voting-window/quorum/"Voting ended"), `demoJourney` and
+`stories` (the four stories walked against the real store), `everyday`,
+`botAccess` (robots, sitemap, llms.txt), `lexicon`, and an emission **parity
 guard** (`rewardsEmissionParity`) asserting `simulationStore` mirrors the
 on-chain `protocol_rewards` curve (8M pool / 120 epochs / 13-12-11-10… bps /
 40-40-20 split) — keep it green alongside the Noir
@@ -446,7 +446,7 @@ collected** rent (which may fall short of the ROR target when households underpa
 — see risk-pooling below), and the ROR figure drives the *expected/billed* rent.
 
 > **On-chain affordability covenant.** The covenant
-> is no longer only modelled in `projectDossier.ts`: it now lives on-chain as a
+> lives on-chain as a
 > *votable, enforced* proposal term. A proposer attaches it once, pre-vote, via
 > `Governance.set_proposal_covenant(proposal_id, rent_ceiling_bps, lock_years,
 > target_group)` (proposer-only, once-only, bounds-checked); members vote on the
@@ -475,7 +475,7 @@ collected** rent (which may fall short of the ROR target when households underpa
 
 ### Withdraw or reinvest — and track which
 
-A holder chooses, via the **Rent earnings** panel on `/portfolio`:
+A holder chooses, under **Ready for you** on `/portfolio`:
 
 - **Withdraw as cash** — the claimable rent is paid out as EUR
   (`HousingFund.claim_rent` public / `claim_rent_private` private).
@@ -507,29 +507,23 @@ on-chain, for privacy). `rentClaimable = earned − withdrawn − reinvested`.
   The live paths are exercised in the docker stack (the default demo runs in
   sim). Note: the governance proposals route reads per-account claimable from
   **public** deposit records, which are empty for `deposit_private` holders, so
-  the live UI uses a `hasPrivateDeposits` flag to show "claim to receive your
-  private share" instead of a misleading €0. Artifacts in
+  the live UI uses a `hasPrivateDeposits` flag to say that shares may be
+  waiting and "only you can see how many" instead of a misleading €0. Artifacts in
   `frontend/src/artifacts/` are **gitignored / build-generated** (codegen output,
   tracked via `codegenCache.json`) — there is no committed artifact to refresh; the
   deploy/bootstrap build regenerates them from the contracts (the contract-hash
   change triggers it). Local-live uses the freshly compiled
   `contracts/housing_fund/target/*.json` (the loader prefers it).
-- **ROR is surfaced in the dossier from chain.** `get_ror_bps` flows into
-  `FundStats.rorBps`; `ReturnsCapPanel` shows the **real** ROR (labelled "on-chain")
-  when set, falling back to the modelled `CAPPED_RETURN_PCT` otherwise. The worked
-  euro example stays modelled. `scripts/seed-fsft.sh` seeds `set_ror_bps` (3%) +
-  `set_acquisition_value` (€500K → €1,250/mo) via `POST /api/fund/ror`; sim defaults
-  ROR to 300 bps so the demo shows it without seeding. (`get_expected_monthly_rent`
-  is on-chain but not yet rendered — the example uses a modelled acquisition.)
+- **ROR** (`get_ror_bps`, in `FundStats.rorBps`) is shown on `/reference` only. The everyday
+  screens explain the rent ceiling in words. `scripts/seed-fsft.sh` seeds `set_ror_bps` (3%) +
+  `set_acquisition_value` (€500K → €1,250/mo) via `POST /api/fund/ror`; the simulation
+  defaults to 300 bps.
 
 ### Frontend rule for this model
 
-Keep it **simple and legible** (the frontend principles below still apply):
-present the two numbers plainly — *"Stake (share value): €X"* and *"Rent earnings:
-€Y — [Withdraw] [Reinvest]"*. Do not merge them; never show rent as an APY; use an
-`InfoDot` for the pooled / pro-rata / risk-pooling explanation rather than a
-paragraph. Real on-chain figures are untagged; only genuinely modelled inputs
-(e.g. an acquisition value not yet on-chain) carry the `ModelledChip`.
+Keep what someone put in and what the rent brought them apart: *"You put €X into the fund"* and
+*"€Y in rent"* with **Take it out** and **Leave it in the fund**. Never add the two up, never show
+rent as a yearly percentage, and explain once that all rent goes into one pot.
 
 ## Privacy model (canonical)
 
@@ -697,14 +691,12 @@ depositors only** — private depositors are invisible there.
   money. The frontend must never claim idle capital *"earns yield"* (honesty
   rule) — only that it can be set aside and that no yield source is active.
 
-### Frontend privacy labeling (already honest — keep green)
+### Frontend privacy labeling
 
-The user-facing copy is verified honest and must stay so: *"Publicly registered
-investors"* floor-count hint (`FundHealthKpis` / `FundParticipationKpis`),
-`VotePanel` / `VotesTab` *"Your ballot stays private — only running totals are
-public"*, DEX *"who posted each order is not [public]"*, KYC *"your documents/
-positions stay private"*, invest *"receive a private position"*. No deanonymization,
-no bare-0-implying-empty-fund, no mislabeled live/modelled values.
+What the screens say about privacy must stay true: votes are counted in public and cast in
+private, amounts and shares are visible to their owner only, passport data stays on the phone,
+and someone who studies the books closely can still tell that several actions came from the same,
+unnamed member (M12). `/learn` explains this once, in "Open books, private lives".
 
 ### Build-generated artifacts note
 
@@ -736,75 +728,51 @@ the container keeps the OLD install (symptom after an SDK bump: every send fails
 account addresses). Use `docker compose --profile aztec up -d --build
 --force-recreate --renew-anon-volumes frontend fsft-seed` instead.
 
-The frontend is a **user-facing app, not an admin console**. The north-star
-direction lives in [`docs/frontend-redesign-design-doc.md`](./docs/frontend-redesign-design-doc.md)
-— read it before any frontend work. Core principle: *affordable-housing finance
-first, protocol mechanics second, token mechanics third.* No new dependencies
-(no shadcn/lucide/icon libs); build only on the `@theme` tokens in
-`frontend/src/app/globals.css`, the primitives in `@/components/ui`, and Plus
-Jakarta Sans. Only ever render real on-chain/API data — never invent fields.
+The frontend is a **demo for people who have never seen a housing fund**: a saver,
+a home seeker, someone selling a house, a housing council. They learn it by standing in one
+of those people's shoes, not by reading about the protocol. No new dependencies
+(no shadcn/lucide/icon libs); build on the `@theme` tokens in
+`frontend/src/app/globals.css` and the primitives in `@/components/ui`. Only ever
+render real data or a clearly labelled example, never invented fields.
 
 ### App shell (`@/components/shell`)
 
-There is **no left sidebar**. The only persistent chrome is a single calm
-**top bar** (`shell/TopBar.tsx`) over a single full-width `max-w-6xl` content
-column (`app/layout.tsx`): brand · primary tabs · "More" disclosure · TrustChip
-· runtime (live/sim) chip · wallet. Mobile uses `shell/MobileDrawer.tsx`
-(accessible slide-over) + a tab scroll strip. `shell/ShellProvider.tsx` holds
-open-state. Privacy is shown as assurance via `shell/TrustChip.tsx` (a compact
-worst-of-state summary expanding to the `ui/ProofRail` data).
+`TopBar` (brand, four places, person menu), `BottomNav` with the same four places on a
+phone, and a dark `Footer` that says on every page that homes and money are made up.
+`lib/nav.ts` holds the four places: **Stories** (`/`), **Homes** (`/fund`),
+**My share** (`/portfolio`), **How it works** (`/learn`). `Page` is the content column;
+the home page and `/learn` draw their own full-width bands.
 
-Navigation tiers live in `frontend/src/lib/nav.ts`: `PRIMARY_ITEMS` (everyday:
-Home, Homes, Portfolio) vs `MORE_ACCOUNT_ITEMS` (Votes,
-Verification) vs `MORE_REFERENCE_ITEMS` (About Fair Squares — /learn).
-**The secondary market is hidden**: `/dex` still answers on its URL (so open
-orders can be claimed or cancelled) but no nav item, page or copy links to it.
-Do not re-link it without an explicit decision. Keep About/parameters reachable but
-demoted; /invest, /rewards, /explain and /reference redirect (next.config.ts).
+`PersonMenu` switches between the example people (`lib/people.ts`): it replaces
+"connect a wallet", which means nothing to a newcomer.
+
+**The secondary market is hidden**: `/dex` still answers on its URL (so open orders can be
+claimed or cancelled) but nothing links to it and it is `noindex`. Do not re-link it without
+an explicit decision. `/reference` ("For the technically curious") is linked from the footer
+and `/learn` only. Old addresses redirect in `next.config.ts`; add a redirect whenever a public
+URL goes away.
 
 ### Primitives — import from `@/components/ui`
 
-Reuse these; do **not** build per-page chrome or invent type sizes:
-`PageHeader`, `Section`, `KpiGrid`/`KpiCard`, `DataTable`, `StatusChip`,
-`ProofChip`, `Tabs`, `Stepper`, `FormField`, `Button`, `Alert`, `EmptyState`,
-`LoadingSkeleton`/`SkeletonKpi`/`SkeletonRow`, `ActionBar`, `ProofRail`.
+Reuse `Button`, `Choices` (radio group as big buttons), `FormField`, `Alert`, `NoticeBar`
+(what just happened, announced to screen readers) and `PageHeader`. The table, tab, KPI and
+chip primitives are for `/reference` and `/dex`.
 
-- **Type scale** (classes in `globals.css`): `.text-kpi` · `.text-heading` ·
-  `.text-label` · `.text-body` · `.text-caption` · `.text-mono`. Don't repeat
-  one-off `text-xs uppercase tracking-wide` — use the label class.
-- **Progressive disclosure** — advanced is always opt-in. Wrap dense/technical
-  detail in `ui/AdvancedDetails`; never put it in the primary flow.
-- **Tooltips/help** — use `ui/Tooltip` + `InfoDot` (dependency-free, accessible:
-  hover/focus/Escape, `aria-describedby`). Add an `InfoDot` next to a term
-  rather than a paragraph of explanation.
-- **Status** — `StatusChip` kinds, never color alone. Past-deadline-but-still-
-  ACTIVE governance proposals must show "Voting ended" via
-  `governanceStatus.displayStatus()`, not the raw on-chain status.
-- Fonts: DM Sans (body, variable) + Nexa (display), self-hosted via `next/font`
-  — see the brand section below.
-- **Lexicon (UX overhaul)** — user-facing labels come from `lib/lexicon.ts`
-  (tiered vocabulary: Tier 1 free use, Tier 2 deliberate finance jargon). Tier-3
-  protocol-internal terms (epoch, bps, shield, escrow, attest, AIP-*, contract
-  function names, block heights) are BANNED from primary UI and enforced by the
-  Vitest guard `lib/__tests__/lexicon.test.ts` (empty ratchet baseline — keep it
-  empty). Sanctioned Tier-3 surfaces: `components/about/ParametersPanel.tsx` (+
-  `shell/BlockTicker.tsx`) and `components/projects/ProjectDetailProofs.tsx`.
-- **Formatting** — `lib/format.ts` is the canonical formatting home
-  (formatEUR/formatEURDecimals/formatFSFT re-exported by `contracts.ts` for old
-  call sites, plus count/pct/bps/date/relative helpers). Never render bps —
-  convert with `formatPctFromBps` at the edge.
-- **Session activity** — `lib/sessionActivity.ts` records user actions for the
-  Portfolio "Activity" list (session-only; the protocol exposes no per-account
-  historical feed by design — keep the honest note).
-- **Keeper actions are role-gated** — "Record result" / "Deploy capital & open
-  payout" render only for `activeAccount.isAdmin` (UI gating, M16 caveat);
-  ordinary investors get status alerts instead.
-
-`SimplePage.tsx` was a legacy page wrapper; it has been **deleted** and `/explain`
-no longer uses it (`explain/page.tsx` imports only `next/link` + `@/components/ui`).
-Build pages on the `@/components/ui` primitives — do not reintroduce a per-page
-wrapper. Any client page reading `useSearchParams()` must be wrapped in a
-`<Suspense>` boundary or the Vercel static build fails.
+- **Actions** go through `hooks/useAction.ts`: `action.run(key, fn)` keeps one action busy at a
+  time, shows `fn`'s returned sentence as the notice, and shows a thrown error. Wrap API results
+  in `succeeded()` so a `{ success: false }` answer cannot pass silently.
+- **Everyday comparisons** come from `lib/everyday.ts` ("a takeaway dinner", "a front door").
+  They are rough, so introduce them with "about" or "roughly", and never use them as a promise.
+- **Formatting** lives in `lib/format.ts`. Euro amounts a visitor needs may be shown; return and
+  rent percentages and protocol figures belong on `/reference`.
+- **Words**: `lib/lexicon.ts` lists terms banned from the screens (protocol words, network and
+  language names), checked by `lib/__tests__/lexicon.test.ts`. Only `/reference` is exempt.
+- **Session activity** — `lib/sessionActivity.ts` records what the visitor did for "What you did
+  today" on My share. The protocol has no per-account history, by design.
+- **Office actions are role-gated** — "Record the result" and "Buy this home" render only for
+  `activeAccount.isAdmin` (UI gating, M16 caveat); others read what they are waiting for.
+- Any client page reading `useSearchParams()` must sit in a `<Suspense>` boundary, or the static
+  build fails.
 
 ### Simulation state: one fund per visitor (`lib/demoSession.ts`)
 
@@ -818,62 +786,44 @@ route that calls a `sim*` function, export it as
 otherwise. Bump `FORMAT` when a change to `SimState` makes older saved demos invalid
 (new optional fields do not). Live mode bypasses the wrapper.
 
-### Guided demo (`/demo`) — the simplest end-to-end flow
+### The four stories (`/` and `/demo/*`)
 
-`app/demo/page.tsx` → `components/demo/DemoTour.tsx` walks ONE persona (Sofie =
-sim account test4, unverified at seed) through verify → invest → vote → own →
-earn on the featured Maashaven proposal (id 0), one primary action per screen.
-The stage is derived, never stored: `lib/demoJourney.ts` `deriveDemoStage(snapshot)`
-over `GET /api/demo` (`simGetDemoSnapshot`). User steps go through the ordinary
-API routes; the two steps that stand in for time/the keeper (`fund_home` = close
-vote + finalize + execute + sync covenant + open payout, `collect_rent` = one
-month of ROR rent) live in `simulationStore.ts` (`simDemoCloseVoteAndFund`,
-`simDemoCollectRent`) and carry a "Demo shortcut" chip. `simResetDemo` reseeds
-the store (seeded votes are open for a day — a short window closed every vote on
-the public demo minutes after each server cold start). `/api/demo` is **simulation-only
-(403 when `AZTEC_LIVE=true`)** — never add a live branch. `npm run demo` (in
-`frontend/`) builds + serves sim mode. Tests: `lib/__tests__/demoJourney.test.ts`
-(stage table + full walk against the real store).
+The home page is a street (`components/street`): four front doors, each with a person from
+`lib/people.ts`. Behind each door is a story with one decision per screen.
 
-### Project dossier & the demo layer
+| Address | Person | What they do | State comes from |
+|---|---|---|---|
+| `/demo/saver` | Sofie | joins, puts money in, votes, gets shares, gets rent | `lib/demoJourney.ts` |
+| `/demo/home-seeker` | Amira | sees a home and tests the rent ceiling | `lib/stories.ts` |
+| `/demo/seller` | Henk | offers a house and follows it to the sale | `lib/stories.ts` |
+| `/demo/council` | Samir | checks a house and gives advice | `lib/stories.ts` |
 
-The demo build ("housing first, mechanics second") adds a **modelled
-project-finance layer** overlaid on the real on-chain proposal/deed. Read
-[`docs/DEMO_RUNBOOK.md`](./docs/DEMO_RUNBOOK.md) before touching it.
+- The step is **derived** from the state of the fund, never stored, so a refresh or a detour
+  lands on the right screen. `useStory` loads the state and runs the steps.
+- Steps a visitor takes use the ordinary API routes. Steps that stand in for waiting or for other
+  people go through `/api/demo` and their buttons say so ("Skip to the result").
+- `/api/demo` is **simulation-only (403 when `AZTEC_LIVE=true`)**. Never add a live branch.
+- `StoryFrame` is the shared layout: words and one action on the left, a drawn scene on the right.
+- `npm run demo` in `frontend/` builds and serves the simulation. Tests:
+  `demoJourney.test.ts` and `stories.test.ts` walk the stories against the real store.
 
-- **The honesty rule (non-negotiable).** Every on-screen number is either
-  **verifiably real** (on-chain reads) or **chip-labelled "Modelled for demo"**.
-  Never present a modelled number as live — that honesty *is* the pitch to
-  housing partners. Use `ui/ModelledChip` (built on `.chip-sim`, the dashed
-  low-key variant) next to any modelled figure / section.
-- **`frontend/src/lib/projectDossier.ts`** — the modelled metadata (capital
-  stack, documented financing gap / `onrendabele top`, affordability covenant,
-  milestones, impact, role-gated sensitive rows). It is a **typed sidecar, not
-  on-chain** (HousingFund has no covenant/reserve fields). Resolve it with
-  `getProjectDossier(proposal)` (keys by proposal id **or** title-slug; returns
-  `null` when none is authored — never invent one). `aggregateImpact(proposals)`
-  feeds the impact strip; `modelledReturnSplit(pool)` the capped-return display.
-  `SMALL_DEPOSITOR_FLOOR_BPS` (3000) mirrors the **real** on-chain `SMALL_POOL_BPS`
-  and is surfaced *without* a modelled tag; `CAPPED_RETURN_PCT` (3.5) is a legacy
-  modelled overlay — the canonical return model is now **ROR-based** (rent = ROR ×
-  acquisition value, fully to investors, no surplus reserve); see the
-  *"Economic model: rent, return & NAV"* section above, which the dossier
-  return-split display should follow.
-- **Where it renders.** D1 dossier = a **"Dossier" tab** on `/fund/[id]`
-  (`components/projects/ProjectDetailDossier.tsx`), which becomes the **default
-  tab** when a dossier exists (lead with housing); sensitive rows are gated on
-  `eligibility.investorRole`. D2 capped-return = `ProjectDetailDossier` +
-  `components/projects/ReturnsCapPanel.tsx` (a compact banner also sits on the
-  Distribution tab). D4 impact = `components/overview/ImpactStrip.tsx` at the top
-  of the Overview. `components/projects/CapitalStack.tsx` is the stacked-bar
-  visual. The dossier draws the **modelled↔on-chain bridge** explicitly — the
-  proposal amount *represents* the Fair Squares tranche; the two are never merged
-  into one euro figure.
-- **Seed / demo headroom.** `scripts/seed-fsft.sh` funds a proposal **below**
-  total deposits (`PROPOSAL_AMOUNT=20000` of 30000) so the fund shows non-zero
-  "Available to deploy", and titles it `Maashaven Wonen — Rotterdam` so the
-  dossier resolves. The dossier content is **illustrative** (a representative
-  Rotterdam wooncoöperatie), not a real partner's finances.
+### Example homes (`lib/exampleProject.ts`)
+
+**The honesty rule (non-negotiable).** A screen shows either data the fund really holds or an
+example that is called an example. `exampleProjectFor(proposal)` adds a background (who would live
+there, who pays) to the one seeded home, Maashaven Wonen, and returns `null` for every other home:
+never invent one. Home pages end with "This home and its numbers are made up for the demo."
+`scripts/seed-fsft.sh` gives the live stack the same title, so the background shows there too.
+
+### Search engines, AI assistants and agents
+
+The owner wants them in. `public/robots.txt` welcomes every crawler, `public/llms.txt` describes
+the demo in plain text, `app/sitemap.ts` lists the public pages, and the home page carries
+schema.org data that points to the publisher on fair-squares.nl (`lib/site.ts`). Pages must keep
+making sense without JavaScript: story pages render the person's own words on the server. The
+text for machines follows the same rules as the screens and says it is a demo without real money.
+When you add or remove a page, update the sitemap and `llms.txt` (`botAccess.test.ts` compares
+them). API answers and individual example homes are `noindex`.
 
 ### Verifying a frontend change without clobbering the running container
 
@@ -885,127 +835,59 @@ types), and for a full build use the env-gated `distDir`:
 with `NEXT_DIST_DIR` set rewrites `next-env.d.ts`/`tsconfig.json` to point at the
 verify dir — `git checkout` those two afterward.)
 
-## User-facing product rules (truth, hierarchy, first-use simplicity)
+## User-facing product rules
 
-The frontend is a **product a non-crypto person understands in 60 seconds**, not a
-protocol demo. These rules are binding for every frontend change; they extend (do
-not replace) **The honesty rule** in *Project dossier & the demo layer* above.
+The test for every screen: someone who has never invested, and does not know what a blockchain
+is, understands within a minute what they are looking at and what they can do next.
 
 ### Truth before polish (hard rules)
 
-```
-- Never label a value with a source it doesn't have. "Last issuance price",
-  "last sale price", and contract fallbacks are NOT "NAV".
-- Copy may only claim behavior active in the live system. Idle capital "can be
-  parked in a yield source (adapter not active yet)" — never "earns yield"
-  (no yield source exists in the contracts).
-- Private aggregates that can't be counted publicly render with an honest label
-  ("Publicly registered investors", "Private / not publicly countable"), never a
-  bare 0 implying nobody is in the fund.
-- Local/test runtime is "Demo network · no real funds", never "Live".
-- Every modelled value uses <ModelledChip>; every untagged value is backed by the
-  exact on-chain/API meaning shown in its label.
-```
+- Copy may only claim what the system does. Idle capital "is kept aside as a reserve"; never
+  "earns yield" (there is no yield source).
+- Never state a rent reduction percentage or promise a return. Say "capped return", say that it
+  is not guaranteed and that shares can lose value.
+- A share is a stake in the whole fund, not ownership of a home.
+- Never value a share or name a price with a source it doesn't have. Stake and rent stay two
+  separate things; rent is never shown as a yearly percentage.
+- What cannot be counted publicly gets words ("Only you can see how many"), never a bare 0.
+- Say what technology can and cannot do, and don't name the network outside `/reference`.
+- Do not mention funding calls or applications anywhere.
 
-### Canonical lifecycle vocabulary — reuse everywhere, never the raw enum words
+### Words
 
-```
-GOVERNANCE (a proposal):   Voting open → Voting ended → Approved → Rejected → Funded
-PROJECT / PAYOUT (post-Funded):              Funded → Paying out → Fully paid
-Held = an on-chain deed with no payout opened yet.
-```
+- Sentence case, "you" and "we", short sentences, no emoji, no crypto hype.
+- Say what happens to a person: "put money in", "the members vote", "the fund buys it". Not
+  deposit, proposal, governance, execute or claim.
+- A home goes through **Offered, Checked, Vote, Bought** (`lib/homes.ts` holds the stages and
+  groups). The labels in `lib/proposalLifecycle.ts` are for the records on `/reference`.
+- Live votes have **block** deadlines, simulated ones **unix seconds** (`deadlineKind`). Only
+  render `votingWindowFor(...).remainingLabel` when its `kind` is `"timestamp"`: a number of blocks
+  tells a visitor nothing.
+- A button says exactly what happens and the notice repeats it. An error says what went wrong and
+  what to do.
 
-Source of truth: `lib/proposalLifecycle.ts` `displayStatus()` ALWAYS returns the
-canonical governance label (so no caller falls back to a divergent `StatusChip`
-default like "Executed"); the payout labels are the exported `PAYOUT_LABELS`
-("Paying out" / "Fully paid" — the earlier "Distributing" / "Fully claimed" are
-RETIRED), consumed by `components/projects/ProjectStatusChip.tsx` and the
-overview previews. Never render a proposal/project status without going through
-these. Vitest guards (`proposalLifecycle.test.ts` → "canonical governance
-vocabulary" + the payout-labels test) fail on raw enum words or retired payout
-words — keep them green. User-facing copy says "payout", never "distribution".
-
-Deadline units: live proposals carry **block** deadlines; sim proposals carry
-**unix-seconds** deadlines and are tagged `deadlineKind: "timestamp"` by the
-proposals route. `votingWindowFor` branches on that tag (wall-clock compare, so
-sim voting windows actually close and the Finalise flow works in the default
-demo) and every surface renders the deadline via `window.closesAtLabel` /
-`window.remainingLabel` — never `deadlineBlock.toLocaleString()` directly, which
-would print a unix timestamp as a block height in sim.
-
-### First-use simplicity
+### What each page is for
 
 ```
-- Design for someone who has never used crypto or investment software.
-- One purpose, one next action, ≤3 headline facts per screen.
-- Plain language before protocol terms: "Fund Shares (FSFT)" before FSFT;
-  "participation rewards" before FSP. Introduce an acronym only when the user
-  needs it to complete an action.
-- Don't expose the whole architecture through nav. Advanced features live in
-  contextual links, More, and progressive disclosure (AdvancedDetails).
-- Never repeat an explanation across cards on a screen — link to one canonical
-  place (/explain) instead.
-- Introductory copy is one sentence; explanatory paragraphs are ≤2 lines before
-  disclosure.
-- First-time journey: understand the housing project → inspect terms & risks →
-  invest → manage the position.
-- 60-second test: a user can say what's funded, what they receive, the primary
-  risk, and the next action.
+/                 the street: pick a person. One memorable drawing, then what the demo is and isn't.
+/demo/*           one person's story, one decision per screen.
+/fund             homes by stage; vote, advise, open a vote, buy the next one.
+/fund/[id]        one home: what it costs, what happens to the rent, and the vote (#vote).
+/fund/submit      offer a home.
+/portfolio        my share: #collect, #put-in, #take-out, #points, #history.
+/kyc              become a member: one identity check.
+/learn            how it works, what is private, what technology can't do, what isn't built.
+/reference        settings, formulas and raw records in the prototype's own terms.
+/dex              hidden experiment, linked from nowhere.
 ```
 
-### Product hierarchy
+### Before you merge a frontend change
 
-- Lead with one concrete affordable-housing project and the financing gap it closes.
-- Disconnected visitor → lead with project story, impact, trust, one next action.
-- Connected investor → lead with their position, claimable actions, one next action.
-- **Exactly one primary CTA per screen/state**; secondary actions must not compete.
-- Never delete working functionality to simplify — move technical/protocol/demo/
-  infrequent features into `AdvancedDetails`, **More**, Reference, or a dedicated route.
-- Dev accounts, faucets, raw phases, contract versions, block heights, and debug
-  controls never appear in the default user-facing flow.
-
-### Route contracts (one job + one primary action each)
-
-```
-/             project/impact overview + personalized next step; ≤3 headline KPIs before disclosure.
-/fund         project lifecycle & financing needs; human identity first, on-chain ID second.
-/fund/[id]    canonical project dossier & permanent record.
-/portfolio    investor source of truth; actionable money first, then holdings/readiness/history.
-/invest       one guided deposit flow; each unmet gate links to its resolution.
-/governance   decision queue only: decision, deadline, quorum, eligibility, action.
-/governance/[id]  ballot, threshold, outcome, execution; link to the dossier, don't duplicate it.
-/kyc          verification requirements, expected time, privacy assurance, readiness.
-/rewards      participation program, separated from rent income and investment return.
-/dex          hidden (reachable by URL only, linked from nowhere); pricing/liquidity risk shown; mechanics collapsed.
-/explain      canonical glossary with stable anchors; other routes deep-link terms here.
-/reference    technical truth/debug surface; human-readable values first, raw protocol detail second.
-```
-
-### Consistency, interaction & mobile
-
-- One canonical project lifecycle + one governance lifecycle; reuse labels, colors,
-  state-aware copy everywhere. Human time/status first; raw block numbers are
-  secondary/advanced.
-- "Fund Shares (FSFT)" for ownership; "FSP participation rewards" for rewards.
-- Connect/verify prompts include the action **inline** — never "go elsewhere".
-- Destructive actions require confirmation or an undo window.
-- Forms: semantic labels, `name`, suitable `autocomplete`, inline errors, focus the
-  first invalid field.
-- Mobile: **one** primary-nav pattern (a compact bottom nav + More drawer) — never a
-  hamburger plus a clipped duplicate tab strip. Important KPI groups may use compact
-  2-column tiles. Tabs need a visible overflow affordance; steppers stay compact;
-  touch targets ≥44px.
-
-### User-facing definition of done (verify before merging a frontend change)
-
-```
-1. A non-crypto user can say what is funded, what gap is closed, what they own, and
-   what they can do next.
-2. No live/modelled/private value is mislabeled.
-3. Each route has one clear job and one primary action.
-4. Protocol mechanics remain available without dominating the primary flow.
-5. Disconnected, loading, empty, error, connected, and mobile states are all intentional.
-```
+1. One main action per screen, and it works with a keyboard.
+2. Loading, empty, error and nobody-picked states are all written, not left blank.
+3. Desktop and a 390px phone both checked in a browser, without sideways scrolling; touch
+   targets are at least 44px; reduced motion is respected.
+4. `npm test`, `npm run typecheck` and a production build pass.
 
 ## Fair Squares brand & design system (canonical)
 
@@ -1022,13 +904,13 @@ Palette (exact bundle hexes — supersede the old near-values):
   paper #FFFFFF · off-white #F7F9F8.  Full teal/magenta/ink 50–900 scales in @theme.
   Usage ~70% white/off-white · 15% anthracite · 10% teal · 5% magenta.
   Teal = everyday accent + PRIMARY CTA fill (.btn-primary). Magenta = ONE highlight
-  per view (.btn-highlight, active nav underline). Anthracite = text + dark surfaces.
+  per view (active nav underline, one house on the street). Anthracite = text + dark surfaces.
   Illustration-only hues (lime/olive/yellow) NEVER in core UI.
 
 Type: Nexa (Heavy 700–800 / Black 900) for display + section headings + the wordmark;
   DM Sans (variable) for body. Data KPIs (.text-kpi) stay DM Sans TABULAR — Nexa has
   no tabular figures and would misalign columns. Mono only for code/addresses.
-  Eyebrows (.text-label) are tiny uppercase TEAL.
+  No small labels above headings, no all-caps, no middle dots or arrows as decoration.
 
 Shape: rounded 16px cards (.surface) with a soft low-opacity anthracite shadow;
   10px inputs; 999px pill buttons; hairline borders. NO gradients, NO glassmorphism,
@@ -1042,20 +924,7 @@ Icons: the app stays ICON-LIGHT. The bundle defaults to Lucide (CDN) but this re
   forbids new icon/UI libraries — that is a deliberate, documented deviation. Do NOT
   add Lucide or any icon library.
 
-Illustrations: hand-drawn housing line-art, ONE per view max, as a hero/section
-  anchor (e.g. housing-fund.png on the Overview hero). Never wall-to-wall.
+Illustrations: the street and the people are drawn in SVG (components/street,
+  components/shell/Face) in the line style of the brand set. The drawing carries
+  meaning: a dashed house is planned, a lit one is being voted on, a filled one is bought.
 ```
-
-> **Navigation (done — updated by the UX overhaul).** Primary nav is the minimal
-> **Home · Homes · Portfolio** + a **More** disclosure (`lib/nav.ts`: **Votes**
-> (/governance) and Verification are `more-account`;
-> **About Fair Squares** (/learn — mission, how-it-works, and the sanctioned
-> "Parameters & transparency" technical panel) is the one `more-reference` door).
-> `/invest`, `/rewards`, `/explain`, `/reference` redirect (next.config.ts);
-> deposit lives on `/portfolio#deposit`. Mobile uses one pattern: a fixed compact
-> **bottom nav** (`shell/BottomNav.tsx`) + the `MobileDrawer` for More. **Home**
-> (`app/page.tsx`) leads with the finance-plus-outcome one-liner (real on-chain
-> ROR when set) + the ImpactStrip for disconnected visitors, and the journey
-> stepper/position snapshot when connected; ≤3 real headline KPIs, the rest
-> behind the "Fund facts" disclosure (raw protocol parameters live on
-> /learn#parameters, not Home).

@@ -36,9 +36,10 @@ export function hasVotedLocally(account: string, proposalId: number): boolean {
   return window.localStorage.getItem(key(account, proposalId)) === "1";
 }
 
-/** Forget a remembered vote — used when the simulated demo restarts, which
- *  wipes the server-side ballot the flag mirrored. */
-export function clearVotedLocally(account: string, proposalId: number): void {
+/** Forget every remembered vote — used when the simulated demo restarts, which
+ *  wipes the server-side ballots the flags mirrored. */
+export function clearVotesLocally(): void {
   if (typeof window === "undefined") return;
-  window.localStorage.removeItem(key(account, proposalId));
+  const stale = Object.keys(window.localStorage).filter((k) => k.startsWith(`${KEY_PREFIX}:`));
+  for (const k of stale) window.localStorage.removeItem(k);
 }

@@ -15,16 +15,22 @@ const ZKPASSPORT_EXTERNALS_PREFIX = "@zkpassport/";
 const nextConfig: NextConfig = {
   outputFileTracingRoot: __dirname,
 
-  // Retired destinations keep working.
-  // Deposit/withdraw/rewards live on Portfolio (the money hub); explain and
-  // reference merged into the single About page.
+  // Retired addresses keep working: voting moved onto each home's own page, and
+  // everything about a member's own money lives on "My share".
   async redirects() {
     return [
-      { source: "/invest", destination: "/portfolio#deposit", permanent: false },
-      { source: "/rewards", destination: "/portfolio#claims", permanent: false },
-      { source: "/explain", destination: "/learn#how-it-works", permanent: false },
-      { source: "/reference", destination: "/learn#parameters", permanent: false },
+      { source: "/demo", destination: "/", permanent: false },
+      { source: "/governance", destination: "/fund", permanent: false },
+      { source: "/governance/:id", destination: "/fund/:id#vote", permanent: false },
+      { source: "/invest", destination: "/portfolio#put-in", permanent: false },
+      { source: "/rewards", destination: "/portfolio#points", permanent: false },
+      { source: "/explain", destination: "/learn", permanent: false },
     ];
+  },
+
+  // Crawlers may call the API to draw a page, but its JSON is not a page itself.
+  async headers() {
+    return [{ source: "/api/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex" }] }];
   },
 
   // Build output dir. Defaults to ".next" (unchanged for docker / next start);

@@ -26,6 +26,7 @@ async function handleGet() {
   if (!isLiveModeEnabled()) {
     const listings = simGetListings().map((l) => ({
       id: l.id,
+      title: l.title,
       proposer: l.proposer,
       askEur: l.askEur,
       marketRentRefEur: l.marketRentRefEur,
@@ -130,11 +131,13 @@ async function handleGet() {
 
 async function handlePost(request: NextRequest) {
   const body = await request.json();
-  const { address, askEur, marketRentRefEur, dossierHash, accountIndex = 0 } = body as {
+  const { address, askEur, marketRentRefEur, dossierHash, title, accountIndex = 0 } = body as {
     address?: string;
     askEur?: number;
     marketRentRefEur?: number;
     dossierHash?: string;
+    /** The owner's name for the home. Kept in simulation; not sent on-chain. */
+    title?: string;
     accountIndex?: number;
   };
   if (!address || !askEur || !marketRentRefEur || !dossierHash) {
@@ -145,7 +148,13 @@ async function handlePost(request: NextRequest) {
   }
 
   if (!isLiveModeEnabled()) {
-    const result = simSubmitListing(address, Number(askEur), Number(marketRentRefEur), dossierHash);
+    const result = simSubmitListing(
+      address,
+      Number(askEur),
+      Number(marketRentRefEur),
+      dossierHash,
+      title?.trim() || undefined
+    );
     if (!result.success) return NextResponse.json({ error: result.error }, { status: 400 });
     return NextResponse.json({
       success: true,

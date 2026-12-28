@@ -27,7 +27,7 @@ export interface VotingWindow {
   /** Remaining window: blocks for kind "block", SECONDS for kind "timestamp". */
   blocksRemaining: number;
   closed: boolean;
-  /** Unit-correct remaining label, e.g. "5 blocks" or "4m 30s". Locally blocks
+  /** Unit-correct remaining label, e.g. "5 blocks" or "about 5 minutes". Locally blocks
    * advance with activity (a few seconds each), so the block label is more
    * honest than a wall-clock estimate. Only meaningful while open. */
   remainingLabel: string;
@@ -43,9 +43,9 @@ export interface VotingWindow {
 }
 
 function formatRemainingSeconds(s: number): string {
-  if (s >= 3600) return `${Math.floor(s / 3600)}h ${Math.floor((s % 3600) / 60)}m`;
-  if (s >= 60) return `${Math.floor(s / 60)}m ${s % 60}s`;
-  return `${s}s`;
+  if (s < 60) return "less than a minute";
+  const [n, unit] = s < 3600 ? [Math.round(s / 60), "minute"] : [Math.round(s / 3600), "hour"];
+  return `about ${n} ${unit}${n === 1 ? "" : "s"}`;
 }
 
 function formatWallClockDeadline(deadlineSec: number): string {
@@ -138,23 +138,6 @@ export function displayStatus(proposal: Proposal): { kind: StatusKind; label: st
   };
 }
 
-/** Plain-language meaning of a funding request's capital ask, for its current
- *  lifecycle state. Never says "if approved" for a home that is already funded,
- *  acquired, or whose proposal was rejected. Shared by the Projects board and the
- *  Governance memo so the same request reads identically in both places. */
-export function fundingCaption(p: {
-  status: number;
-  distributionOpened?: boolean;
-  hasDeed?: boolean;
-}): string {
-  if (p.status === 2) return "Requested capital — this proposal was rejected.";
-  if (p.status === 3 || p.distributionOpened || p.hasDeed)
-    return "Capital the fund committed to acquire this home.";
-  if (p.status === 1)
-    return "Approved — capital is committed when the acquisition executes.";
-  return "Capital the fund commits to acquire this home if the community approves.";
-}
-
 export interface Quorum {
   required: number;
   total: number;
@@ -176,19 +159,3 @@ export function quorumFor(proposal: Proposal): Quorum {
     majorityYes: proposal.yesVotes > proposal.noVotes,
   };
 }
-
-/** "Housing proposal #N" — titles are not on-chain, so we never use them. */
-export function proposalLabel(proposal: Proposal): string {
-  return `Housing proposal #${proposal.id}`;
-}
-
-/**
- * Canonical payout-lifecycle labels (post-Funded), UX overhaul §5.3:
- * Funded → Paying out → Fully paid. Every surface that renders a payout state
- * imports these — never the raw words "Distributing" / "Fully claimed" / a
- * hand-typed variant (the lifecycle Vitest guard enforces this vocabulary).
- */
-export const PAYOUT_LABELS = {
-  payingOut: "Paying out",
-  fullyPaid: "Fully paid",
-} as const;

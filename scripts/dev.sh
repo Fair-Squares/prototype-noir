@@ -49,7 +49,7 @@ case "${1:-}" in
     require_node 24
     cd frontend
     npm ci
-    say "Building. The demo will be at $APP_URL/demo"
+    say "Building. The demo will be at $APP_URL"
     PORT="${FRONTEND_PORT:-3000}" npm run demo
     ;;
   up)

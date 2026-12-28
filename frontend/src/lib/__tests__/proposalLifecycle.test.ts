@@ -6,8 +6,6 @@ import {
   isVotingEnded,
   displayStatus,
   quorumFor,
-  proposalLabel,
-  PAYOUT_LABELS,
 } from "@/lib/proposalLifecycle";
 
 // Minimal Proposal fixture. Only the fields the lifecycle helpers read are set;
@@ -85,7 +83,7 @@ describe("votingWindowFor", () => {
       expect(w.kind).toBe("timestamp");
       expect(w.unknown).toBe(false);
       expect(w.closed).toBe(false);
-      expect(w.remainingLabel).toMatch(/^\d+m \d+s$/);
+      expect(w.remainingLabel).toMatch(/^about \d+ minutes$/);
       // The closes-at label is a clock time, never "block <unix-timestamp>".
       expect(w.closesAtLabel).not.toMatch(/block/);
     });
@@ -150,16 +148,6 @@ describe("canonical governance vocabulary", () => {
       expect(RAW_ENUM.has(label)).toBe(false);
     }
   });
-
-  it("payout labels use the canonical v2 vocabulary, never the retired words", () => {
-    // UX overhaul §5.3: Funded → Paying out → Fully paid.
-    const RETIRED = new Set(["Distributing", "Fully claimed", "Distribution"]);
-    expect(PAYOUT_LABELS.payingOut).toBe("Paying out");
-    expect(PAYOUT_LABELS.fullyPaid).toBe("Fully paid");
-    for (const label of Object.values(PAYOUT_LABELS)) {
-      expect(RETIRED.has(label)).toBe(false);
-    }
-  });
 });
 
 describe("quorumFor", () => {
@@ -183,11 +171,5 @@ describe("quorumFor", () => {
   it("treats a tie as NOT a yes-majority (strict-majority rule)", () => {
     const q = quorumFor(mkProposal({ yesVotes: 2, noVotes: 2, quorumRequired: 1 }));
     expect(q.majorityYes).toBe(false);
-  });
-});
-
-describe("proposalLabel", () => {
-  it("uses the id only — titles are never on-chain", () => {
-    expect(proposalLabel(mkProposal({ id: 7 }))).toBe("Housing proposal #7");
   });
 });

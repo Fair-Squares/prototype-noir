@@ -187,6 +187,8 @@ export async function registerKYC(
 
 export interface Listing {
   id: number;
+  /** The owner's name for the home. Simulation only: titles are not on-chain. */
+  title?: string;
   proposer: string;
   askEur: number;
   /** Appraiser-attested MONTHLY market rent (EUR) — the affordability baseline anchor. */
@@ -214,11 +216,12 @@ export async function submitListing(
   askEur: number,
   marketRentRefEur: number,
   dossierHash: string,
-  accountIndex = 0
+  accountIndex = 0,
+  title?: string
 ): Promise<{ success: boolean; listingId?: number; message?: string; txHash?: string; error?: string }> {
   return postJson(
     "/api/property/listings",
-    { address, askEur, marketRentRefEur, dossierHash, accountIndex },
+    { address, askEur, marketRentRefEur, dossierHash, accountIndex, title },
     "Listing submission failed"
   );
 }

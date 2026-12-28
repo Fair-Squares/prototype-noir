@@ -1,0 +1,43 @@
+# Fair Squares demo
+
+> Fair Squares is developing a community-owned fund that helps pay for affordable homes, with shared decisions and a capped return. This is the demo of that fund. It uses no real money, and the homes and people in it are made up. The capped return is a design goal, not a guarantee.
+
+The fund is not open yet, no homes have been delivered, and nothing on this site is an offer to invest. The informational website is https://fair-squares.nl. Holding shares in the fund is not direct ownership of a particular home.
+
+People and agents are welcome to try everything. There is no sign-in. Each visitor gets their own copy of the demo, kept in a cookie in their own browser for a day, so trying it changes nothing for anyone else. Reading the pages creates nothing.
+
+## How the fund would work
+
+1. People put money into one pot, after one identity check. The pot belongs to its members.
+2. An owner offers a home. A housing council checks the state of the home, the price and the need, and can stop the purchase.
+3. The members vote. Everyone with money in the fund has one vote, however much they put in. The vote also covers a ceiling on the rent and how long it holds.
+4. If the members say yes, the fund buys the home. Members whose money was used get shares in the fund.
+5. People move in. All rent goes into one pot and is shared among the members, who can take it out or leave it in for the next home.
+
+Everyone can see the totals: what is in the pot, what it was spent on, how many people voted yes and no, and the rent ceilings. How much a member put in, how they voted and how much rent they received stays private.
+
+## What the demo does not cover
+
+Real money, rental contracts, repairs and maintenance savings, choosing tenants, and the legal side such as the notary, the land and rules for investors. These have to be worked out with a first local pilot.
+
+## Pages
+
+- [Stories](https://proto.fair-squares.nl/): The start of the demo. Four doors, one for each person in the fund.
+- [Sofie's story](https://proto.fair-squares.nl/demo/saver): A saver joins, puts money in, votes on a home, gets shares and sees rent come back.
+- [Amira's story](https://proto.fair-squares.nl/demo/home-seeker): A family looks at a home with a rent ceiling, and at the open question of who gets it.
+- [Henk's story](https://proto.fair-squares.nl/demo/seller): An owner offers a house and follows the check, the vote and the sale.
+- [Samir's story](https://proto.fair-squares.nl/demo/council): A member of the housing council visits a house and gives advice.
+- [How it works](https://proto.fair-squares.nl/learn): The whole model in plain words, what is open and what is private, the limits of the technology, and what is not built yet.
+- [Homes](https://proto.fair-squares.nl/fund): The example homes and the votes on them.
+- [Offer a home](https://proto.fair-squares.nl/fund/submit): Try offering a home as an owner.
+- [My share](https://proto.fair-squares.nl/portfolio): What a member sees of their own money.
+- [Become a member](https://proto.fair-squares.nl/kyc): The one identity check.
+- [For the technically curious](https://proto.fair-squares.nl/reference): Settings, formulas and raw records of the prototype.
+
+## Read on
+
+- [Fair Squares website](https://fair-squares.nl/): Mission, housing data with sources, team and contact.
+- [Website guide for language models](https://fair-squares.nl/llms.txt)
+- [Whitepaper](https://fair-squares.nl/whitepaper): The reasoning, the risks and what a first pilot needs.
+- [Source code](https://github.com/Fair-Squares/prototype-noir): The prototype is open source. The model does not depend on one network.
+- Contact: hello@fair-squares.nl

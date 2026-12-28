@@ -32,7 +32,7 @@ cd prototype-noir
 ./scripts/dev.sh demo
 ```
 
-Open **http://localhost:3000/demo**. You play *Sofie*, a first-time saver, and walk the whole cycle in five steps: verify, invest, vote, own fund shares, earn rent. It runs on simulated data, and every visitor gets their own fund, kept in their browser for a day. Steps that normally wait on time or on the fund's keeper are tagged **Demo shortcut**. See [`docs/DEMO_RUNBOOK.md`](docs/DEMO_RUNBOOK.md).
+Open **http://localhost:3000**. You see a street with four front doors. Behind each one is a short story: Sofie has some savings, Amira needs a home, Henk is selling his house and Samir checks homes for the housing council. It runs on simulated data, and every visitor gets their own fund, kept in their browser for a day. Where you would normally wait for other people, a button skips ahead and says so. See [`docs/DEMO_RUNBOOK.md`](docs/DEMO_RUNBOOK.md).
 
 ### Full stack (Aztec network, contracts and frontend)
 
@@ -172,15 +172,15 @@ Live mode **does not fall back to the simulation**. If a contract read fails, th
 
 | Page | Purpose |
 |------|---------|
-| `/` | Impact overview and next step |
-| `/fund`, `/fund/[id]`, `/fund/submit` | Homes, project dossier, submit a home |
-| `/portfolio` | Deposit, claims, rent, withdrawal |
-| `/governance`, `/governance/[id]` | Votes |
-| `/kyc` | Verification |
-| `/learn` | About, glossary, technical parameters |
-| `/demo` | Guided walkthrough (simulation only) |
+| `/` | The street: pick a person |
+| `/demo/saver`, `/demo/home-seeker`, `/demo/seller`, `/demo/council` | Four short stories (simulation only) |
+| `/fund`, `/fund/[id]`, `/fund/submit` | Homes, one home with its vote, offer a home |
+| `/portfolio` | My share: put money in, take it out, collect rent and shares |
+| `/kyc` | Become a member |
+| `/learn` | How it works, privacy, what is not built yet |
+| `/reference` | Settings, formulas and raw records |
 
-`/invest`, `/rewards`, `/explain` and `/reference` redirect to their new places.
+`/demo`, `/governance`, `/invest`, `/rewards` and `/explain` redirect to their new places.
 
 For local development without Docker:
 
