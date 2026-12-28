@@ -12,6 +12,7 @@ import {
   simGetStoryHomes,
   simResetDemo,
 } from "@/lib/simulationStore";
+import { withDemoSession } from "@/lib/demoSession";
 
 // The demo stories (/demo/*). SIMULATION ONLY: the shortcuts here stand in for
 // other people's work (the housing council, voting members, the fund office) and
@@ -48,14 +49,14 @@ function parseAction(value: unknown): DemoAction {
   throw new Error(`Unknown demo action: ${String(value)}`);
 }
 
-export async function GET() {
+async function handleGet() {
   if (isLiveModeEnabled()) {
     return NextResponse.json({ error: LIVE_REFUSAL }, { status: 403 });
   }
   return NextResponse.json({ ...demoState(), source: "simulation" });
 }
 
-export async function POST(request: NextRequest) {
+async function handlePost(request: NextRequest) {
   if (isLiveModeEnabled()) {
     return NextResponse.json({ error: LIVE_REFUSAL }, { status: 403 });
   }
@@ -74,3 +75,6 @@ export async function POST(request: NextRequest) {
   if (!result.success) return NextResponse.json({ error: result.error }, { status: 400 });
   return NextResponse.json({ ...result, ...demoState() });
 }
+
+export const GET = withDemoSession(handleGet);
+export const POST = withDemoSession(handlePost);

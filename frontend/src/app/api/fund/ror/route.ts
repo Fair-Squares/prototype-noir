@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isLiveModeEnabled } from "@/lib/aztecLive";
 import { simSetRorConfig, simSetAcquisitionValue } from "@/lib/simulationStore";
+import { withDemoSession } from "@/lib/demoSession";
 import { getAztecTxOutcome } from "@/lib/txHash";
 
 /**
@@ -18,7 +19,7 @@ import { getAztecTxOutcome } from "@/lib/txHash";
  * Body: { rorBps: number, propertyId?: number, acquisitionValue?: number,
  *         accountIndex?: number, address?: string }
  */
-export async function POST(request: NextRequest) {
+async function handlePost(request: NextRequest) {
   const { rorBps, propertyId, acquisitionValue, accountIndex = 0, address } = await request.json();
   const bps = Number(rorBps);
   if (!Number.isInteger(bps) || bps < 0 || bps > 10000) {
@@ -109,3 +110,5 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: msg }, { status: 500 });
   }
 }
+
+export const POST = withDemoSession(handlePost);

@@ -1,9 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isLiveModeEnabled } from "@/lib/aztecLive";
 import { simGetKYCProfile, simGetVotingEligibility } from "@/lib/simulationStore";
+import { withDemoSession } from "@/lib/demoSession";
 import { simResult } from "@/lib/aztecSim";
 
-export async function GET(request: NextRequest) {
+async function handleGet(request: NextRequest) {
   const { searchParams } = new URL(request.url);
   const address = searchParams.get("address") ?? "";
   // Live mode (AZTEC_LIVE=true) always reads on-chain — dev/sim only applies when
@@ -188,3 +189,5 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: "Failed to read live KYC status" }, { status: 500 });
   }
 }
+
+export const GET = withDemoSession(handleGet);

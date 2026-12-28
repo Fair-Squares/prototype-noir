@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { isLiveModeEnabled } from "@/lib/aztecLive";
 import { simGetRewardsOverview } from "@/lib/simulationStore";
+import { withDemoSession } from "@/lib/demoSession";
 import { simResult } from "@/lib/aztecSim";
 
 const YEARLY_CURVE_PERCENTS = [13, 12, 11, 10, 10, 10, 9, 9, 8, 8];
@@ -31,7 +32,7 @@ function buildYearlySchedule(distributionPool: number) {
   }));
 }
 
-export async function GET() {
+async function handleGet() {
   if (!isLiveModeEnabled()) {
     return NextResponse.json(simGetRewardsOverview());
   }
@@ -117,3 +118,5 @@ export async function GET() {
     return NextResponse.json({ error: msg }, { status: 500 });
   }
 }
+
+export const GET = withDemoSession(handleGet);

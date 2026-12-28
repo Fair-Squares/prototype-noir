@@ -1,5 +1,8 @@
 /**
- * simulationStore.ts — In-memory state for simulation mode (Vercel / no Aztec node).
+ * simulationStore.ts — State for simulation mode (Vercel / no Aztec node).
+ *
+ * Each visitor has their own state: API routes run inside `withDemoSession`
+ * (demoSession.ts), which supplies it for the length of one request.
  *
  * Prototype v3 capabilities:
  * - Investor-gated deposits, governance, and FSFT/EUR DEX
@@ -8,6 +11,7 @@
  * - Protocol token emissions + claiming
  */
 
+import { AsyncLocalStorage } from "node:async_hooks";
 import { DEMO_ACCOUNT_INDEX, DEMO_PROPOSAL_ID } from "./demoJourney";
 import { sharePriceFromBps, shareValueAtPurchase } from "./shareValue";
 import {
@@ -224,7 +228,7 @@ interface SimRewardsEligibility {
   nextSteps: string[];
 }
 
-interface SimState {
+export interface SimState {
   fund: SimFundState;
   accounts: Record<string, SimAccountState>;
   proposals: SimProposal[];
@@ -340,12 +344,10 @@ function recalcInvestorCount(state: SimState): void {
   state.fund.investorCount = Object.values(state.accounts).filter((a) => a.depositedAmount > 0).length;
 }
 
-// ── Singleton ─────────────────────────────────────────────────────────────────
+// ── State ─────────────────────────────────────────────────────────────────────
 
-/** Seeded votes stay open for a day. They are fixtures that start when a
- *  server instance starts, so the short env window (meant for proposals people
- *  create) closed every vote on the public demo minutes after each cold start.
- *  The guided demo's "Close the vote now" shortcut ends them on demand. */
+/** Seeded votes stay open for a day, as long as a visitor's demo is kept. The
+ *  short env window is meant for proposals people create. The guided demo's "Close the vote now" shortcut ends them on demand. */
 const SEEDED_VOTING_WINDOW_SECONDS = 24 * 60 * 60;
 
 /** Stand-in address for the fund as deed owner (live: the HousingFund contract). */
@@ -619,16 +621,51 @@ function createInitialState(): SimState {
   };
 }
 
-let _state: SimState | null = null;
+interface StateScope {
+  state: SimState;
+}
+
+const requestScope = new AsyncLocalStorage<StateScope>();
+/** Used outside a request only, i.e. by the unit tests. */
+let processScope: StateScope | null = null;
+
+function currentScope(): StateScope {
+  return requestScope.getStore() ?? (processScope ??= { state: createInitialState() });
+}
 
 function getState(): SimState {
-  if (!_state) _state = createInitialState();
-  return _state;
+  return currentScope().state;
+}
+
+/** Run `fn` against one visitor's state (null = a new visitor) and return the
+ *  state it leaves behind. */
+export async function runWithSimState<T>(
+  state: SimState | null,
+  fn: () => Promise<T>
+): Promise<{ result: T; state: SimState }> {
+  const scope: StateScope = { state: state ?? createInitialState() };
+  const result = await requestScope.run(scope, fn);
+  return { result, state: scope.state };
+}
+
+/** Shallow check on a state that came back from a visitor's browser. */
+export function isSimState(value: unknown): value is SimState {
+  if (typeof value !== "object" || value === null) return false;
+  const s = value as Partial<SimState>;
+  return (
+    typeof s.fund === "object" && s.fund !== null &&
+    typeof s.accounts === "object" && s.accounts !== null &&
+    Array.isArray(s.proposals) &&
+    typeof s.dex === "object" && s.dex !== null &&
+    typeof s.rewards === "object" && s.rewards !== null
+  );
 }
 
 function getOrCreateAccount(address: string): SimAccountState {
   const s = getState();
-  if (!s.accounts[address]) {
+  // Own keys only: the address comes from the request, and "__proto__" would
+  // otherwise return (and then mutate) the prototype every visitor shares.
+  if (!Object.hasOwn(s.accounts, address)) {
     s.accounts[address] = {
       eurBalance: 25_000,
       fsftBalance: 0,
@@ -1937,10 +1974,10 @@ function demoProposal(s: SimState): SimProposal {
   return proposal;
 }
 
-/** Throw away all simulated state and start from the seed (seeded votes are
+/** Throw away this visitor's simulated state and start from the seed (seeded votes are
  *  open for a day). */
 export function simResetDemo(): void {
-  _state = createInitialState();
+  currentScope().state = createInitialState();
 }
 
 export interface SimDemoSnapshot {

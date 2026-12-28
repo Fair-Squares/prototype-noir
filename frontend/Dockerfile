@@ -10,8 +10,8 @@ RUN apt-get update && \
 WORKDIR /app
 
 # Install dependencies
-COPY package.json package-lock.json* ./
-RUN npm install
+COPY package.json package-lock.json ./
+RUN npm ci
 
 # Copy source
 COPY . .

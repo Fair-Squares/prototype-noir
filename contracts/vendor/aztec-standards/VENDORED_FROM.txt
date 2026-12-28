@@ -10,8 +10,8 @@ MIGRATED TO AZTEC v6 (6.0.0) in place, mirroring upstream
 AztecProtocol/aztec-standards PR #41 ("chore!: bump Aztec to 6.0.0-rc.1")
 without taking its ARC-403 authorization-hook rewrite of the token (which adds an
 `auth_contract` constructor argument and would change the deploy surface):
-  - all Nargo.toml deps -> aztec-labs-eng/aztec-nr v6.0.0 (bare crate dirs);
-    escrow's `serde` -> aztec-packages v6.0.0-rc.6 noir-projects/fnd/... path.
+  - all Nargo.toml deps -> aztec-labs-eng/aztec-nr (bare crate dirs), at the
+    version in .aztec-version (6.2.0 needed no source changes).
   - `messages::message_delivery::MessageDelivery` -> `messages::delivery::MessageDelivery`,
     `MessageDelivery.ONCHAIN_*` -> `MessageDelivery::onchain_*()` constructors.
   - `context.push_nullifier(..)` -> `push_nullifier_unsafe(..)`.
@@ -20,3 +20,7 @@ without taking its ARC-403 authorization-hook rewrite of the token (which adds a
     `compute_note_hash`, `npk_m_hash` getters).
 Constructors (`constructor_with_minter(name, symbol, decimals, minter)`) are
 unchanged from the vendored 4.3.0 shape.
+
+REMOVED (unused here): escrow_contract (never migrated to v6, did not compile)
+and the upstream TypeScript package around the contracts (package.json, yarn.lock,
+benchmarks/, scripts/, src/ts/, src/deployments.json).

@@ -14,7 +14,7 @@
 #
 # Usage:
 #   scripts/ci/install-aztec.sh [VERSION]      # default: contents of .aztec-version
-#   AZTEC_HOME=/custom/dir scripts/ci/install-aztec.sh 6.0.0
+#   AZTEC_HOME=/custom/dir scripts/ci/install-aztec.sh 6.2.0
 #
 # Afterwards put "$AZTEC_HOME/current/bin" on PATH (CI appends it to GITHUB_PATH).
 set -euo pipefail

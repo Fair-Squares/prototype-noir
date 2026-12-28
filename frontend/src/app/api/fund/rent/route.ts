@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isLiveModeEnabled } from "@/lib/aztecLive";
 import { simRecordRent, simGetPropertyRentPolicy } from "@/lib/simulationStore";
+import { withDemoSession } from "@/lib/demoSession";
 import { getAztecTxOutcome } from "@/lib/txHash";
 import { simResult } from "@/lib/aztecSim";
 
@@ -16,7 +17,7 @@ function monthlyRentCap(acquisitionValue: number, rentCeilingBps: number): numbe
  * ceiling is not yet enforceable). Pre-flight for keepers/scripts so a
  * ceiling revert is never the first signal.
  */
-export async function GET(request: NextRequest) {
+async function handleGet(request: NextRequest) {
   const propertyId = Number(new URL(request.url).searchParams.get("propertyId"));
   if (!Number.isInteger(propertyId) || propertyId < 0) {
     return NextResponse.json({ error: "propertyId (integer >= 0) is required" }, { status: 400 });
@@ -79,7 +80,7 @@ export async function GET(request: NextRequest) {
  *
  * Body: { propertyId: number, amount: number, accountIndex?: number, address?: string }
  */
-export async function POST(request: NextRequest) {
+async function handlePost(request: NextRequest) {
   const { propertyId, amount, accountIndex = 0, address } = await request.json();
   const pid = Number(propertyId);
   const amt = Number(amount);
@@ -182,3 +183,6 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: msg }, { status: 500 });
   }
 }
+
+export const GET = withDemoSession(handleGet);
+export const POST = withDemoSession(handlePost);

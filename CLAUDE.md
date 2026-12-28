@@ -9,13 +9,14 @@ commit messages about the product only.
 
 ## Critical: Use the host `aztec` CLI, not `nargo` directly
 
-This is an Aztec smart contract project on **Aztec v6** (`6.0.0`: aztec-nr
+This is an Aztec smart contract project on **Aztec v6** (`6.2.0`: aztec-nr
 from `aztec-labs-eng/aztec-nr`, npm packages under the `@aztec-labs/*` scope,
 node image `azteclabs/aztec`). The single version pin is **`.aztec-version`**
 (read by `scripts/ci/install-aztec.sh`, the docker test path and CI); keep it in
 step with the `tag = "v…"` in every `contracts/**/Nargo.toml`, the
 `x-aztec-image` in `docker-compose.yml` and the `@aztec-labs/*` pins in
-`frontend/package.json` + `scripts/package.json`. The host CLI is installed at
+`frontend/package.json` + `scripts/package.json`. The Vitest guard
+`versionPins.test.ts` fails when they drift. The host CLI is installed at
 `$HOME/.aztec/current/bin` (added to PATH via `.bashrc`). Always use the
 `aztec` wrapper instead of calling `nargo` directly:
 
@@ -35,8 +36,8 @@ Install / reinstall (needs Node >= 24.12):
 export PATH="$HOME/.aztec/current/bin:$PATH"
 ```
 
-Confirms with `aztec --version` -> `6.0.0`, `aztec-nargo --version` ->
-`1.0.0-rc.3`. Do NOT use the bare `bash -i <(curl -sL https://install.aztec.network/<v>)`
+Confirms with `aztec --version` -> `6.2.0`, `aztec-nargo --version` ->
+`1.0.0`. Do NOT use the bare `bash -i <(curl -sL https://install.aztec.network/<v>)`
 one-liner in CI: the frozen per-version installer bundles foundry through the
 moving foundryup bootstrap, which now emits symlinked binaries and aborts the
 whole install with "expected bundled binary 'forge' missing". `install-aztec.sh` runs the same upstream installer with the
@@ -69,14 +70,16 @@ deploy tooling expect.
 
 ### Docker (local stack) -- compile on the host first
 
-The `azteclabs/aztec:6.0.0` image as published today is a pure
+The `azteclabs/aztec:6.2.0` image as published today is a pure
 RUNTIME: node, anvil, cli-wallet, `aztec codegen`, and under
 `/usr/src/labs-aztec-toolchain/bin` only `bb-avm` + `noir-execute` -- **no
 nargo**. So neither the `aztec-bootstrap` container nor the old
 `FS_AZTEC_TEST_DOCKER=1` test path can compile. The local stack is:
 
 ```bash
-./scripts/compile-contracts.sh && docker compose --profile aztec up -d
+./scripts/dev.sh up     # toolchain + compile + docker compose + seed
+./scripts/dev.sh e2e    # the six private flows against it
+./scripts/dev.sh down
 ```
 
 `compile-contracts.sh` compiles the 3 vendored standards (from the workspace
@@ -85,7 +88,7 @@ artifact) + the 5 contracts with the host toolchain, skipping fresh ones
 (`FS_FORCE_COMPILE=1` to force) and refusing a mismatched `aztec --version`.
 `bootstrap-local-network.sh` detects the missing nargo, switches to
 `HOST_ARTIFACTS` mode, verifies every bind-mounted artifact (exists, newer
-than its sources, `transpiled` + `aztec_version` 6.0.0) and dies with a
+than its sources, `transpiled` + `aztec_version` matching the image) and dies with a
 pointer here otherwise, then runs codegen + `local-deploy.ts` as before. If a
 future image ships nargo again the in-container compile pool is used
 automatically (`FS_HOST_ARTIFACTS=1` forces the host path). The repo-level
@@ -139,7 +142,7 @@ root cannot silently pick an older installed toolchain.
   --renew-anon-volumes` (see "Run mode" below). Note `AZTEC_EXIT_DELAY_SECONDS=0` is rejected by the v6 L1
   deploy ("exitDelaySeconds is zero") and kills the node; it was removed from
   the compose file.
-- **Compile stage.** With the published 6.0.0 image the compile stage runs on
+- **Compile stage.** With the published image the compile stage runs on
   the HOST (`./scripts/compile-contracts.sh`, see "Docker" above) and the
   bootstrap only verifies artifacts. The in-container pool below is kept for
   images that do ship nargo: it is single-threaded (~45 s and ~0.45 GB for
@@ -217,7 +220,7 @@ sub-EUR dust), so there is no precision to recover.
 
 ## Testnet smoke test
 
-To verify the pinned `@aztec-labs/aztec.js` (6.0.0) talks to the public Aztec testnet:
+To verify the pinned `@aztec-labs/aztec.js` (6.2.0) talks to the public Aztec testnet:
 
 ```bash
 cd scripts
@@ -227,7 +230,7 @@ AZTEC_NETWORK=testnet npx tsx smoke-testnet.ts
 The testnet node is `https://aztec-testnet.drpc.org` (from
 https://docs.aztec.network/networks; the old `rpc.testnet.aztec-labs.com`
 host is gone). Expected output: chain_id 11155111 (Sepolia), a block number,
-and `node = 6.0.0`. The script exits 2 on a version mismatch -- testnet
+and `node = 6.2.0`. The script exits 2 on a version mismatch -- testnet
 is version-locked, so if the node moved on, bump `.aztec-version` and every
 pin that follows it together (see the version pin list at the top of this file).
 
@@ -802,6 +805,18 @@ no longer uses it (`explain/page.tsx` imports only `next/link` + `@/components/u
 Build pages on the `@/components/ui` primitives — do not reintroduce a per-page
 wrapper. Any client page reading `useSearchParams()` must be wrapped in a
 `<Suspense>` boundary or the Vercel static build fails.
+
+### Simulation state: one fund per visitor (`lib/demoSession.ts`)
+
+In simulation mode each visitor has their own fund. `withDemoSession` wraps every
+API handler that uses `simulationStore`: it loads the state from the visitor's
+`fs_demo` cookie (compressed, about 2 KB, kept for a day), runs the handler against
+it, and saves it back after a successful write. Nothing is stored on the server, so
+serverless instances and cold starts cannot mix up or lose a demo. When you add a
+route that calls a `sim*` function, export it as
+`export const POST = withDemoSession(handlePost)`; `demoSession.test.ts` fails
+otherwise. Bump `FORMAT` when a change to `SimState` makes older saved demos invalid
+(new optional fields do not). Live mode bypasses the wrapper.
 
 ### Guided demo (`/demo`) — the simplest end-to-end flow
 

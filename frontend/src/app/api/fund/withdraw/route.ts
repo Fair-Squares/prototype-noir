@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isLiveModeEnabled } from "@/lib/aztecLive";
 import { simGetDepositLots, simWithdraw } from "@/lib/simulationStore";
+import { withDemoSession } from "@/lib/demoSession";
 import { getAztecTxOutcome } from "@/lib/txHash";
 import { simResult } from "@/lib/aztecSim";
 
@@ -10,7 +11,7 @@ import { simResult } from "@/lib/aztecSim";
  * whole DepositNote, so the rows ARE the withdrawable units — the protocol
  * constraint becomes the natural interface instead of a form error.
  */
-export async function GET(request: NextRequest) {
+async function handleGet(request: NextRequest) {
   const { searchParams } = new URL(request.url);
   const address = searchParams.get("address");
   const accountIndex = Number.parseInt(searchParams.get("accountIndex") ?? "0", 10);
@@ -66,7 +67,7 @@ export async function GET(request: NextRequest) {
   }
 }
 
-export async function POST(request: NextRequest) {
+async function handlePost(request: NextRequest) {
   const { address, accountIndex = 0, amount } = await request.json();
 
   if (!address || !amount || amount <= 0) {
@@ -171,3 +172,6 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: msg }, { status: 500 });
   }
 }
+
+export const GET = withDemoSession(handleGet);
+export const POST = withDemoSession(handlePost);

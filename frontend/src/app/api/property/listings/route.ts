@@ -3,6 +3,7 @@ import { isLiveModeEnabled } from "@/lib/aztecLive";
 import { getAztecTxOutcome } from "@/lib/txHash";
 import { simResult, humanizeContractError } from "@/lib/aztecSim";
 import { simGetListings, simSubmitListing } from "@/lib/simulationStore";
+import { withDemoSession } from "@/lib/demoSession";
 
 // J1: property listings — the pre-proposal onboarding stage (journey step 2).
 // GET lists every listing (Governance.get_listing_count + get_listing);
@@ -21,7 +22,7 @@ function toNum(value: unknown, fieldName: string): number {
   return n;
 }
 
-export async function GET() {
+async function handleGet() {
   if (!isLiveModeEnabled()) {
     const listings = simGetListings().map((l) => ({
       id: l.id,
@@ -128,7 +129,7 @@ export async function GET() {
   }
 }
 
-export async function POST(request: NextRequest) {
+async function handlePost(request: NextRequest) {
   const body = await request.json();
   const { address, askEur, marketRentRefEur, dossierHash, title, accountIndex = 0 } = body as {
     address?: string;
@@ -217,3 +218,6 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: msg }, { status: 500 });
   }
 }
+
+export const GET = withDemoSession(handleGet);
+export const POST = withDemoSession(handlePost);

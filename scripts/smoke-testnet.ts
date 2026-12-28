@@ -15,7 +15,7 @@
  * What this verifies (today):
  *   1. Network env is set to "testnet".
  *   2. PXE URL is reachable; chain_id / version come back.
- *   3. The pinned aztec.js (6.0.0) and the testnet node agree.
+ *   3. The pinned aztec.js (6.2.0) and the testnet node agree.
  *
  * What this does NOT do yet (Stage 6.5 follow-up):
  *   - Deploy any Fair Squares contract.
@@ -77,8 +77,8 @@ async function main() {
     log(`block    = ${blockNumber}`);
 
     const info = await node.getNodeInfo();
-    log(`node     = ${info.nodeVersion} (repo pinned to 6.0.0; testnet is version-locked)`);
-    if (info.nodeVersion !== "6.0.0") {
+    log(`node     = ${info.nodeVersion} (repo pinned to 6.2.0; testnet is version-locked)`);
+    if (info.nodeVersion !== "6.2.0") {
       log(`❌ version mismatch: bump the toolchain/SDK/Nargo pins to ${info.nodeVersion} before deploying.`);
       process.exit(2);
     }
