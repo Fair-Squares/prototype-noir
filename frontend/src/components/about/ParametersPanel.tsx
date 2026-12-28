@@ -298,7 +298,7 @@ export function ParametersPanel() {
             >
               <div className="flex flex-wrap items-center justify-between gap-3 text-text-3">
                 <BlockTicker />
-                <span className="text-tag">This prototype: Aztec 6.0.0 · Noir</span>
+                <span className="text-tag">Prototype network version: 6.2.0</span>
               </div>
             </Section>
 

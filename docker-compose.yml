@@ -3,7 +3,7 @@
 # Deploy (full Aztec network + contracts + frontend):
 #   ./scripts/compile-contracts.sh && docker compose --profile aztec up
 #
-# The azteclabs/aztec:6.0.0 image as published today is a pure RUNTIME
+# The azteclabs/aztec:6.2.0 image as published today is a pure RUNTIME
 # (node, anvil, cli-wallet, `aztec codegen`; bb-avm + noir-execute but NO
 # nargo), so contracts are compiled on the HOST with the pinned toolchain
 # (.aztec-version) and the `aztec-bootstrap` container only verifies the
@@ -34,7 +34,7 @@
 # Aztec v6 moved the node/CLI image to the azteclabs org (aztec-labs-eng/aztec-node).
 # Keep this in step with .aztec-version (host toolchain) and the @aztec-labs/*
 # npm pins in frontend/ + scripts/.
-x-aztec-image: &aztec-image azteclabs/aztec:6.0.0
+x-aztec-image: &aztec-image azteclabs/aztec:6.2.0
 
 services:
   # -- Frontend (live Aztec mode) ----------------------------------------------

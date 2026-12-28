@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isLiveModeEnabled } from "@/lib/aztecLive";
 import { simGrantJourneyRole, simSetKYCVerified } from "@/lib/simulationStore";
+import { withDemoSession } from "@/lib/demoSession";
 import { getAztecTxOutcome } from "@/lib/txHash";
 
 // J1/J2: journey roles a demo persona can request alongside verification.
@@ -19,7 +20,7 @@ function parseJourneyRoles(value: unknown): JourneyRole[] {
   });
 }
 
-export async function POST(request: NextRequest) {
+async function handlePost(request: NextRequest) {
   const { userAddress, accountIndex = 0, devMode = false, journeyRoles: rawRoles } = await request.json();
 
   if (!userAddress) {
@@ -192,3 +193,5 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: msg }, { status: 500 });
   }
 }
+
+export const POST = withDemoSession(handlePost);

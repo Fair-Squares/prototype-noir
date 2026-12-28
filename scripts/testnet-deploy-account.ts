@@ -44,7 +44,7 @@ import { SponsoredFPCContract } from "@aztec-labs/noir-contracts.js/SponsoredFPC
 import { SPONSORED_FPC_SALT } from "@aztec-labs/constants";
 
 /** The toolchain / SDK version this repo is pinned to. Testnet is version-locked. */
-export const PINNED_AZTEC_VERSION = "6.0.0";
+export const PINNED_AZTEC_VERSION = "6.2.0";
 export const DEFAULT_TESTNET_NODE_URL = "https://aztec-testnet.drpc.org";
 
 function log(msg: string) {

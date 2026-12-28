@@ -18,7 +18,7 @@
  *   1. `AZTEC_NETWORK=testnet npx tsx scripts/testnet-deploy-account.ts` --
  *      creates scripts/.testnet/account.json; this script reuses it.
  *   2. Artifacts compiled with the pinned host toolchain:
- *      `./scripts/compile-contracts.sh` (aztec 6.0.0).
+ *      `./scripts/compile-contracts.sh` (aztec 6.2.0).
  *
  * Usage:
  *   AZTEC_NETWORK=testnet npx tsx scripts/testnet-deploy-contracts.ts
@@ -63,7 +63,7 @@ function contractsFilePath(): string {
 
 function readArtifact(p: string) {
   if (!fs.existsSync(p)) {
-    throw new Error(`Artifact missing: ${p}. Compile with ./scripts/compile-contracts.sh (host aztec 6.0.0).`);
+    throw new Error(`Artifact missing: ${p}. Compile with ./scripts/compile-contracts.sh (host aztec 6.2.0).`);
   }
   return loadContractArtifact(JSON.parse(fs.readFileSync(p, "utf8")) as Parameters<typeof loadContractArtifact>[0]);
 }

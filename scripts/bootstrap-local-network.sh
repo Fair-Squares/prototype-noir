@@ -66,7 +66,7 @@ else
   # Outside the image (FS_BOOTSTRAP_ROOT host runs): whatever nargo is on PATH.
   NARGO_BIN=$(command -v nargo 2>/dev/null || echo "")
 fi
-# The azteclabs/aztec:6.0.0 image as published today ships ONLY bb-avm +
+# The azteclabs/aztec:6.2.0 image as published today ships ONLY bb-avm +
 # noir-execute under /usr/src/labs-aztec-toolchain/bin -- no nargo -- so the
 # container cannot compile. In that case the artifacts must have been built on
 # the HOST (`./scripts/compile-contracts.sh`, pinned by .aztec-version) and are

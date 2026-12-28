@@ -3,6 +3,7 @@ import { isLiveModeEnabled } from "@/lib/aztecLive";
 import { getAztecTxOutcome } from "@/lib/txHash";
 import { simResult, humanizeContractError } from "@/lib/aztecSim";
 import { simGetFundingQueue, simMatchNext } from "@/lib/simulationStore";
+import { withDemoSession } from "@/lib/demoSession";
 
 // J4: the funding queue — PASSED listing-backed proposals awaiting capital,
 // ranked by council quality score, then covenant discount depth, then FIFO
@@ -139,7 +140,7 @@ async function readLiveQueue() {
   return { entries, available, hf, from };
 }
 
-export async function GET() {
+async function handleGet() {
   if (!isLiveModeEnabled()) {
     const entries = simGetFundingQueue();
     return NextResponse.json({ queue: entries, source: "simulation" });
@@ -154,7 +155,7 @@ export async function GET() {
   }
 }
 
-export async function POST(request: NextRequest) {
+async function handlePost(request: NextRequest) {
   const body = await request.json();
   const { action } = body as { action?: string };
   if (action !== "match_next") {
@@ -207,3 +208,6 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: msg }, { status: 500 });
   }
 }
+
+export const GET = withDemoSession(handleGet);
+export const POST = withDemoSession(handlePost);

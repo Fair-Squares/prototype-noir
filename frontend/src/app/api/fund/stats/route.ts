@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { sharePriceFromBps } from "@/lib/shareValue";
 import { isLiveModeEnabled } from "@/lib/aztecLive";
 import { simGetFundStats } from "@/lib/simulationStore";
+import { withDemoSession } from "@/lib/demoSession";
 import { simResult } from "@/lib/aztecSim";
 
 function toNumberSafe(value: unknown): number {
@@ -40,7 +41,7 @@ function buildV3FeatureMeta() {
   };
 }
 
-export async function GET() {
+async function handleGet() {
   if (!isLiveModeEnabled()) {
     return NextResponse.json({
       ...simGetFundStats(),
@@ -169,3 +170,5 @@ export async function GET() {
     return NextResponse.json({ error: "Failed to read live fund stats" }, { status: 500 });
   }
 }
+
+export const GET = withDemoSession(handleGet);

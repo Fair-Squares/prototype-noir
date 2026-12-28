@@ -6,6 +6,7 @@ import {
   simGetDemoSnapshot,
   simResetDemo,
 } from "@/lib/simulationStore";
+import { withDemoSession } from "@/lib/demoSession";
 
 // Guided demo (/demo). SIMULATION ONLY: the shortcuts here stand in for the
 // voting window closing, the keeper buying the home and a month of rent —
@@ -15,7 +16,7 @@ import {
 const LIVE_REFUSAL =
   "The guided demo runs on the simulated network only. On the live network, use the regular app flow.";
 
-export async function GET() {
+async function handleGet() {
   if (isLiveModeEnabled()) {
     return NextResponse.json({ error: LIVE_REFUSAL }, { status: 403 });
   }
@@ -29,7 +30,7 @@ function parseAction(value: unknown): DemoAction {
   throw new Error(`Unknown demo action: ${String(value)}`);
 }
 
-export async function POST(request: NextRequest) {
+async function handlePost(request: NextRequest) {
   if (isLiveModeEnabled()) {
     return NextResponse.json({ error: LIVE_REFUSAL }, { status: 403 });
   }
@@ -53,3 +54,6 @@ export async function POST(request: NextRequest) {
   if (!result.success) return NextResponse.json({ error: result.error }, { status: 400 });
   return NextResponse.json({ ...result, snapshot: simGetDemoSnapshot() });
 }
+
+export const GET = withDemoSession(handleGet);
+export const POST = withDemoSession(handlePost);

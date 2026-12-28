@@ -52,13 +52,18 @@ _stage_dep() { # _stage_dep <main_pkg> <dep_pkg> <ContractName> [dep_dir]
   # by a workspace-member compile (member-dir runs write to the workspace
   # target/ and skip transpilation). TXE rejects untranspiled public bytecode.
   echo "[aztec-test] staging: compiling $dep (cross-contract dep of $main)..."
-  ( cd "$ROOT_DIR/$dep_dir" && aztec compile >/dev/null 2>&1 ) || true
-  if [ -f "$src" ]; then
-    mkdir -p "$ROOT_DIR/contracts/$main/target" && cp "$src" "$dst"
-    echo "[aztec-test] staged ${dep}-${contract}.json -> ${main}/target/${main}-${contract}.json"
-  else
-    echo "[aztec-test] WARN: could not stage $dep/$contract for $main (cross-contract test may fail)" >&2
+  # A failed dependency compile stops the run: a stale or missing artifact would
+  # otherwise surface later as an unrelated-looking test failure.
+  local log; log="$(mktemp)"
+  if ! ( cd "$ROOT_DIR/$dep_dir" && aztec compile >"$log" 2>&1 ); then
+    cat "$log" >&2; rm -f "$log"
+    echo "[aztec-test] FATAL: $dep did not compile (needed by $main's tests)" >&2
+    exit 1
   fi
+  rm -f "$log"
+  [ -f "$src" ] || { echo "[aztec-test] FATAL: $src missing after compiling $dep" >&2; exit 1; }
+  mkdir -p "$ROOT_DIR/contracts/$main/target" && cp "$src" "$dst"
+  echo "[aztec-test] staged ${dep}-${contract}.json -> ${main}/target/${main}-${contract}.json"
 }
 stage_cross_contract_deps() {
   # The AIP-20 token is a member of the aztec-standards WORKSPACE, so its

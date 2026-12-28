@@ -80,7 +80,7 @@ async function main() {
   const rewardsAddr = requireEnv("NEXT_PUBLIC_PROTOCOL_REWARDS_ADDRESS");
   const tokenAddr = requireEnv("NEXT_PUBLIC_PROTOCOL_TOKEN_ADDRESS");
   const rewards = await loadContract(h, rewardsAddr, "protocol_rewards-ProtocolRewards");
-  const token = await loadContract(h, tokenAddr, "protocol_rewards-Token");
+  const token = await loadContract(h, tokenAddr, "token_contract-Token");
   log(TAG, `rewards = ${rewardsAddr}`);
   log(TAG, `token   = ${tokenAddr}`);
 

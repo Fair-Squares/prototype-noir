@@ -15,6 +15,7 @@ import {
   simSyncProposalCovenant,
   simGetClaimableAmount,
 } from "@/lib/simulationStore";
+import { withDemoSession } from "@/lib/demoSession";
 
 // -- Helpers -----------------------------------------------------------------
 
@@ -44,7 +45,7 @@ function toBigIntStrict(value: unknown, fieldName: string): bigint {
 
 // -- GET: list proposals ------------------------------------------------------
 
-export async function GET(request: NextRequest) {
+async function handleGet(request: NextRequest) {
   const { searchParams } = new URL(request.url);
   const address = searchParams.get("address") ?? "";
   const accountIndex = Number(searchParams.get("accountIndex") ?? "0");
@@ -287,7 +288,7 @@ export async function GET(request: NextRequest) {
 
 // -- POST: create, finalize, execute -----------------------------------------
 
-export async function POST(request: NextRequest) {
+async function handlePost(request: NextRequest) {
   const body = await request.json();
   const { action = "create", title, description, amount, proposalId, accountIndex = 0, address } = body;
 
@@ -604,3 +605,6 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: msg }, { status: 500 });
   }
 }
+
+export const GET = withDemoSession(handleGet);
+export const POST = withDemoSession(handlePost);

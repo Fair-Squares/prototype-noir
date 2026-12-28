@@ -2,6 +2,9 @@
   "name": "fair-squares-frontend",
   "version": "0.1.0",
   "private": true,
+  "engines": {
+    "node": ">=24"
+  },
   "scripts": {
     "dev": "next dev",
     "build": "next build",
@@ -13,20 +16,20 @@
     "test:watch": "vitest"
   },
   "dependencies": {
-    "@aztec-labs/accounts": "6.0.0",
-    "@aztec-labs/aztec.js": "6.0.0",
-    "@aztec-labs/entrypoints": "6.0.0",
-    "@aztec-labs/foundation": "6.0.0",
-    "@aztec-labs/stdlib": "6.0.0",
-    "@aztec-labs/wallets": "6.0.0",
+    "@aztec-labs/accounts": "6.2.0",
+    "@aztec-labs/aztec.js": "6.2.0",
+    "@aztec-labs/entrypoints": "6.2.0",
+    "@aztec-labs/foundation": "6.2.0",
+    "@aztec-labs/stdlib": "6.2.0",
+    "@aztec-labs/wallets": "6.2.0",
     "@zkpassport/sdk": "^0.12.5",
     "next": "^15.5.31",
-    "react": "^19.0.0",
-    "react-dom": "^19.0.0"
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.0.0",
-    "@types/node": "^20.11.0",
+    "@types/node": "^24.0.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "postcss": "^8.4.35",

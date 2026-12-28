@@ -1,10 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isLiveModeEnabled } from "@/lib/aztecLive";
 import { simDeposit } from "@/lib/simulationStore";
+import { withDemoSession } from "@/lib/demoSession";
 import { getAztecTxOutcome } from "@/lib/txHash";
 import { simResult } from "@/lib/aztecSim";
 
-export async function POST(request: NextRequest) {
+async function handlePost(request: NextRequest) {
   const { address, accountIndex = 0, amount } = await request.json();
 
   if (!address || !amount || amount <= 0) {
@@ -161,3 +162,5 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: msg }, { status: 500 });
   }
 }
+
+export const POST = withDemoSession(handlePost);

@@ -283,7 +283,7 @@ async function initWallet(): Promise<WalletSingleton> {
     const { NO_FROM } = await import("@aztec-labs/aztec.js/account");
 
     // @aztec-labs/noir-contracts.js isn't a frontend dependency, so we vendor just the
-    // SponsoredFPC artifact (copied from @aztec-labs/noir-contracts.js 6.0.0;
+    // SponsoredFPC artifact (copied from @aztec-labs/noir-contracts.js 6.2.0;
     // refresh it on every toolchain bump). The canonical instance derives from it at
     // salt=0 — the same deterministic address the local-network deploys.
     const sponsoredFpcJson = (await import("./sponsoredFpcArtifact.json")).default;

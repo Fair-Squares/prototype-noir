@@ -3,12 +3,13 @@ import { isLiveModeEnabled } from "@/lib/aztecLive";
 import { getAztecTxOutcome } from "@/lib/txHash";
 import { humanizeContractError } from "@/lib/aztecSim";
 import { simCouncilReview } from "@/lib/simulationStore";
+import { withDemoSession } from "@/lib/demoSession";
 
 // J2: Housing Council review actions (journey step 3a). A council member
 // approves a SUBMITTED listing with a 0-100 quality score (J4's ranking
 // input) or rejects it (final). Role gating is on-chain (is_council).
 
-export async function POST(request: NextRequest) {
+async function handlePost(request: NextRequest) {
   const body = await request.json();
   const { address, listingId, action, qualityScore, accountIndex = 0 } = body as {
     address?: string;
@@ -85,3 +86,5 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: msg }, { status: 500 });
   }
 }
+
+export const POST = withDemoSession(handlePost);

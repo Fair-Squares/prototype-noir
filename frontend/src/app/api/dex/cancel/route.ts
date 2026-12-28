@@ -1,13 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isLiveModeEnabled } from "@/lib/aztecLive";
 import { simCancelDexOrder } from "@/lib/simulationStore";
+import { withDemoSession } from "@/lib/demoSession";
 import { getAztecTxOutcome } from "@/lib/txHash";
 
 // FSFTDex V3: cancel an order by its public `seq`. We locate the caller's
 // private OrderOwnerNote for that seq (in their PXE) and prove it to the
 // contract; the public tail checks owner_tag and refunds the unfilled escrow to
 // the owner's anonymous claimable (then claim it via /api/dex/claim).
-export async function POST(request: NextRequest) {
+async function handlePost(request: NextRequest) {
   const body = await request.json();
   const { address, orderId, accountIndex = 0 } = body as {
     address?: string; orderId?: number; accountIndex?: number;
@@ -74,3 +75,5 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: msg }, { status: 500 });
   }
 }
+
+export const POST = withDemoSession(handlePost);
