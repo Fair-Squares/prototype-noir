@@ -159,8 +159,7 @@ export interface SimVotingEligibility {
   hasDepositTicket: boolean;
   hasFsftExposure: boolean;
   hasFsftVotingAttestation: boolean;
-  privateFsftProofMode: "none" | "aztec-private-proven" | "recursive-verified";
-  recursiveVkConfigured: boolean;
+  privateFsftProofMode: "none" | "aztec-private-proven";
   canVote: boolean;
   reason: string;
 }
@@ -210,8 +209,7 @@ interface SimRewardsEligibility {
   fsftBucketEligible: boolean;
   governanceBucketHint: string;
   fsftRewardsAttested: boolean;
-  fsftProofMode: "none" | "aztec-private-proven" | "recursive-verified";
-  recursiveVkConfigured: boolean;
+  fsftProofMode: "none" | "aztec-private-proven";
   canClaimNow: boolean;
   nextSteps: string[];
 }
@@ -623,7 +621,6 @@ export function simGetVotingEligibility(address: string): SimVotingEligibility {
   const hasFsftExposure = acct.fsftBalance > 0 || acct.fsftVotingAttested;
   const canVote = acct.investorRole && (hasDepositTicket || hasFsftExposure);
   const privateFsftProofMode = acct.fsftVotingAttested ? "aztec-private-proven" : "none";
-  const recursiveVkConfigured = false;
 
   if (!acct.investorRole) {
     return {
@@ -632,7 +629,6 @@ export function simGetVotingEligibility(address: string): SimVotingEligibility {
       hasFsftExposure,
       hasFsftVotingAttestation: acct.fsftVotingAttested,
       privateFsftProofMode,
-      recursiveVkConfigured,
       canVote: false,
       reason: "Investor role required. Complete KYC first.",
     };
@@ -644,7 +640,6 @@ export function simGetVotingEligibility(address: string): SimVotingEligibility {
       hasFsftExposure,
       hasFsftVotingAttestation: acct.fsftVotingAttested,
       privateFsftProofMode,
-      recursiveVkConfigured,
       canVote: true,
       reason: "Eligible to vote.",
     };
@@ -655,7 +650,6 @@ export function simGetVotingEligibility(address: string): SimVotingEligibility {
     hasFsftExposure,
     hasFsftVotingAttestation: acct.fsftVotingAttested,
     privateFsftProofMode,
-    recursiveVkConfigured,
     canVote: false,
     reason: "Voting requires a fund position: a deposit or FSFT exposure.",
   };
@@ -994,10 +988,6 @@ export function simWithdraw(address: string, amount: number): { success: boolean
 
 // ── KYC ───────────────────────────────────────────────────────────────────────
 
-export function simGetKYCStatus(address: string): boolean {
-  return getOrCreateAccount(address).kycVerified;
-}
-
 export function simGetKYCProfile(address: string): {
   verified: boolean;
   isInvestor: boolean;
@@ -1034,12 +1024,6 @@ export function simSetKYCVerified(address: string): void {
   if (acct.eurBalance === 0 && acct.depositedAmount === 0) {
     acct.eurBalance = 25_000;
   }
-}
-
-export function simRevokeKYC(address: string): void {
-  const acct = getOrCreateAccount(address);
-  acct.kycVerified = false;
-  acct.investorRole = false;
 }
 
 // ── J1/J2: property listings (journey steps 2 + 3a) ─────────────────────────
@@ -1662,25 +1646,6 @@ export function simCancelDexOrder(address: string, orderId: number): { success: 
   return { success: true };
 }
 
-export function simMatchDexOrder(_address: string, orderId: number): { success: boolean; error?: string } {
-  const state = getState();
-  expireOpenOrders(state);
-  const account = getOrCreateAccount(_address);
-  if (!account.investorRole) return { success: false, error: "Complete KYC to trade FSFT/EUR." };
-
-  const order = getOrderById(state, orderId);
-  if (!order) return { success: false, error: "Order not found" };
-  if (order.status !== "open" && order.status !== "partial") {
-    return { success: false, error: "Order is not matchable" };
-  }
-  if (order.owner !== _address) {
-    return { success: false, error: "Only the taker order owner can match" };
-  }
-
-  matchOrder(state, order);
-  return { success: true };
-}
-
 export function simGetDexOrderbook(address?: string) {
   const state = getState();
   expireOpenOrders(state);
@@ -1799,7 +1764,6 @@ function buildRewardsEligibility(
     governanceBucketHint,
     fsftRewardsAttested,
     fsftProofMode: account.fsftVotingAttested ? "aztec-private-proven" : "none",
-    recursiveVkConfigured: false,
     canClaimNow: claimable >= 1,
     nextSteps,
   };
@@ -1916,12 +1880,6 @@ export function simGetProperties(): Array<{
       valuationEur: p.distributionAmount,
       distributionOpen: p.distributionOpened,
     }));
-}
-
-// ── Accounts ──────────────────────────────────────────────────────────────────
-
-export function simGetAccounts() {
-  return SIM_ACCOUNTS;
 }
 
 // ── Guided demo (/demo) ───────────────────────────────────────────────────────

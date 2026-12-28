@@ -157,23 +157,6 @@ function governanceRows(p: ChainParams): ParamRow[] {
   ];
 }
 
-function dexRows(p: ChainParams): ParamRow[] {
-  const d = p.dex;
-  const slot = p.timing.aztecSlotDurationSec;
-  return [
-    {
-      param: "Price band",
-      value: `±${(d.priceBandBps / 100).toFixed(2)}%`,
-      note: `${d.priceBandBps} bps from the reference price`,
-    },
-    {
-      param: "Max order TTL",
-      value: `${d.maxTtlBlocks} blocks`,
-      note: `≈ ${formatDuration(d.maxTtlSecondsEstimate)} at ${slot}s/block`,
-    },
-  ];
-}
-
 function rewardsConfigRows(p: ChainParams, o: RewardsOverview): ParamRow[] {
   return [
     { param: "Distribution pool", value: `${o.token.distributionPool.toLocaleString()} ${o.token.symbol}` },
@@ -339,19 +322,6 @@ export function ParametersPanel() {
                 <ParamTable rows={governanceRows(params)} caption="Governance parameters" />
               ) : (
                 <EmptyState title="No governance data" description="Chain parameters could not be loaded." />
-              )}
-            </Section>
-
-            <Section
-              title="Secondary market limits (FSFT / EUR)"
-              description="Price band and order time-to-live on the DEX."
-            >
-              {loading ? (
-                <LoadingSkeleton lines={2} />
-              ) : params ? (
-                <ParamTable rows={dexRows(params)} caption="DEX parameters" />
-              ) : (
-                <EmptyState title="No market data" description="Chain parameters could not be loaded." />
               )}
             </Section>
           </div>

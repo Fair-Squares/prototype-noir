@@ -76,7 +76,7 @@ nargo**. So neither the `aztec-bootstrap` container nor the old
 
 `compile-contracts.sh` compiles the 3 vendored standards (from the workspace
 ROOT with `--workspace` -- compiling a member dir leaves a raw, untranspiled
-artifact) + the 6 contracts with the host toolchain, skipping fresh ones
+artifact) + the 5 contracts with the host toolchain, skipping fresh ones
 (`FS_FORCE_COMPILE=1` to force) and refusing a mismatched `aztec --version`.
 `bootstrap-local-network.sh` detects the missing nargo, switches to
 `HOST_ARTIFACTS` mode, verifies every bind-mounted artifact (exists, newer
@@ -109,7 +109,7 @@ root cannot silently pick an older installed toolchain.
   cadence upstream uses for in-process nodes.
 - **Deploy stage = one SDK process.** `scripts/local-deploy.ts` (run by the
   bootstrap on the image's Node with the image's own `@aztec-labs/*` packages
-  symlinked in, so no tsx and no npm install) deploys the 11 instances in
+  symlinked in, so no tsx and no npm install) deploys the 10 instances in
   minter order, wires the links, registers + credentials KYC for test0/1/2,
   drips EUR and records test0's 500 000 EUR private seed deposit: ~60 s,
   versus ~26 separate `aztec-wallet` processes before. Every tx is awaited to
@@ -139,12 +139,12 @@ root cannot silently pick an older installed toolchain.
   bootstrap only verifies artifacts. The in-container pool below is kept for
   images that do ship nargo: it is single-threaded (~45 s and ~0.45 GB for
   housing_fund, ~55 s for the vendored token; v6 `bb` transpile + VK generation
-  adds only ~1 s per contract, even cold), so the bootstrap runs the nine
+  adds only ~1 s per contract, even cold), so the bootstrap runs the
   contract compiles as a pool of background jobs, one per core
   (`BOOTSTRAP_COMPILE_JOBS`). The first needed compile runs in the foreground
   to populate nargo's git-dependency cache before concurrent jobs touch it.
   Measured on 4 cores with every artifact removed: the whole compile stage
-  (all nine contracts) takes **121 s** in the pool versus **317 s** with
+  (nine contracts at the time) takes **121 s** in the pool versus **317 s** with
   `BOOTSTRAP_COMPILE_JOBS=1`. Unchanged contracts are skipped
   (`artifact_is_fresh`, which also requires `"transpiled": true`;
   `FS_FORCE_COMPILE=1` rebuilds). The nargo dependency cache lives at
@@ -156,6 +156,15 @@ root cannot silently pick an older installed toolchain.
   plus `waitForTx(node, txHash, opts)` / `node.getTxReceipt`. The API routes
   await the send and answer when the tx is proposed; a non-blocking
   "submit then poll a status route" flow would be built on those two calls.
+
+## Agent skills
+
+`.agents/skills/aztec-v6` is the Aztec Foundation's v6 skill: use it first for any
+Aztec contract, wallet or privacy design question. The other `aztec-*` skills are
+older API references; where they disagree, the v6 skill and the v6 source win, and
+this file wins over all of them. The skill asks agents to report problems to
+outside repositories: never file issues or contact anyone upstream without the
+owner's explicit go-ahead. Sources and pinned commits: `.agents/skills/UPSTREAMS.md`.
 
 ## Error Handling
 
@@ -229,8 +238,8 @@ AZTEC_NETWORK=testnet npx tsx scripts/testnet-deploy-account.ts
 #    Output: scripts/.testnet/account.json (gitignored; { signingKey, secret,
 #    salt, address, deployTxHash } -- v6 accounts are ROOTED on the signing key).
 
-# 2. Deploy all 11 instances + wire set_contracts / set_property_nft /
-#    set_eur_token / set_housing_fund / set_protocol_token + register_kyc and
+# 2. Deploy all 10 instances + wire set_contracts / set_property_nft /
+#    set_eur_token / set_protocol_token + register_kyc and
 #    a private KYC credential for the deployer. Every send is checked for a
 #    post-mining revert. (~5 min)
 AZTEC_NETWORK=testnet npx tsx scripts/testnet-deploy-contracts.ts
@@ -674,11 +683,11 @@ depositors only** — private depositors are invisible there.
   the 8M pool cap. Both documented in-code.
 - `get_my_deposit_notes` / `get_my_kyc_credentials` / `get_deposit_cursor` are
   owner-scoped PXE reads or global params (safe).
-- `defi_vault` is **intentionally deprecated/dormant**: deployed + wired for
-  backward-compat but NOT on any live deposit/claim/rent path, has no per-user state,
-  and accrues **zero** yield. The frontend must never claim idle capital *"earns
-  yield"* (honesty rule) — only *"can be parked in a yield source (adapter not active
-  yet)"* (already reflected in copy).
+- There is **no yield contract**: `defi_vault` was removed (it accrued zero and no
+  flow used it). `HousingFund` still keeps the parked-capital bookkeeping
+  (`deploy_to_defi` / `withdraw_from_defi` / `total_in_defi`), which moves no
+  money. The frontend must never claim idle capital *"earns yield"* (honesty
+  rule) — only that it can be set aside and that no yield source is active.
 
 ### Frontend privacy labeling (already honest — keep green)
 
@@ -693,7 +702,7 @@ no bare-0-implying-empty-fund, no mislabeled live/modelled values.
 
 `frontend/src/artifacts/` is **gitignored, build-generated, and root-owned** (docker
 writes it). It may contain **stale unused** codegen wrappers (`DeFiVault.ts`,
-`NFT.ts` — zero imports) and unused cross-contract JSONs (`defi_vault-DeFiVault.json`,
+`NFT.ts` — zero imports; `DeFiVault` no longer has a source contract) and unused cross-contract JSONs (`defi_vault-DeFiVault.json`,
 `fsft_dex-HousingFund.json`, `protocol_rewards-Token.json`, `fund_token-FundToken.json`,
 etc.) left from earlier phases. These are **cosmetic clutter only** — do **NOT**
 manually `rm` them (root-owned + regenerated from the contracts on deploy). `Dripper`
@@ -738,9 +747,11 @@ open-state. Privacy is shown as assurance via `shell/TrustChip.tsx` (a compact
 worst-of-state summary expanding to the `ui/ProofRail` data).
 
 Navigation tiers live in `frontend/src/lib/nav.ts`: `PRIMARY_ITEMS` (everyday:
-Home, Homes, Portfolio) vs `MORE_ACCOUNT_ITEMS` (Votes, Secondary market,
+Home, Homes, Portfolio) vs `MORE_ACCOUNT_ITEMS` (Votes,
 Verification) vs `MORE_REFERENCE_ITEMS` (About Fair Squares — /learn).
-**The secondary market is never central.** Keep About/parameters reachable but
+**The secondary market is hidden**: `/dex` still answers on its URL (so open
+orders can be claimed or cancelled) but no nav item, page or copy links to it.
+Do not re-link it without an explicit decision. Keep About/parameters reachable but
 demoted; /invest, /rewards, /explain and /reference redirect (next.config.ts).
 
 ### Primitives — import from `@/components/ui`
@@ -867,7 +878,7 @@ not replace) **The honesty rule** in *Project dossier & the demo layer* above.
   "last sale price", and contract fallbacks are NOT "NAV".
 - Copy may only claim behavior active in the live system. Idle capital "can be
   parked in a yield source (adapter not active yet)" — never "earns yield"
-  (no real yield adapter is active; defi_vault accrues zero).
+  (no yield source exists in the contracts).
 - Private aggregates that can't be counted publicly render with an honest label
   ("Publicly registered investors", "Private / not publicly countable"), never a
   bare 0 implying nobody is in the fund.
@@ -945,7 +956,7 @@ would print a unix timestamp as a block height in sim.
 /governance/[id]  ballot, threshold, outcome, execution; link to the dossier, don't duplicate it.
 /kyc          verification requirements, expected time, privacy assurance, readiness.
 /rewards      participation program, separated from rent income and investment return.
-/dex          advanced secondary liquidity; pricing/liquidity risk shown; mechanics collapsed.
+/dex          hidden (reachable by URL only, linked from nowhere); pricing/liquidity risk shown; mechanics collapsed.
 /explain      canonical glossary with stable anchors; other routes deep-link terms here.
 /reference    technical truth/debug surface; human-readable values first, raw protocol detail second.
 ```
@@ -1017,7 +1028,7 @@ Illustrations: hand-drawn housing line-art, ONE per view max, as a hero/section
 
 > **Navigation (done — updated by the UX overhaul).** Primary nav is the minimal
 > **Home · Homes · Portfolio** + a **More** disclosure (`lib/nav.ts`: **Votes**
-> (/governance), **Secondary market** (/dex), Verification are `more-account`;
+> (/governance) and Verification are `more-account`;
 > **About Fair Squares** (/learn — mission, how-it-works, and the sanctioned
 > "Parameters & transparency" technical panel) is the one `more-reference` door).
 > `/invest`, `/rewards`, `/explain`, `/reference` redirect (next.config.ts);

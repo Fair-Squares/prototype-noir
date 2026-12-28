@@ -88,7 +88,7 @@ export async function GET(request: NextRequest) {
     // request inputs (addresses, wallet), never another read's result. Fire
     // them as parallel async blocks so the route's latency is the slowest
     // single read instead of the sum of all reads. The conditional blocks
-    // (defiVault / protocolToken / protocolRewards) resolve to their default
+    // (protocolToken / protocolRewards) resolve to their default
     // when the address env var is unset, exactly as the sequential code did.
 
     // V2: investor status = "does this account own a non-revoked KYC credential note?"

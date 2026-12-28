@@ -254,10 +254,6 @@ export function getProjectDossier(proposal: { id: number; title: string }): Proj
   return null;
 }
 
-export function getAllDossiers(): ProjectDossier[] {
-  return DOSSIERS;
-}
-
 /** A proposal is "funded" once it is executed or its distribution is open. */
 function isFundedProposal(p: { status: number; distributionOpened?: boolean }): boolean {
   return p.status === 3 || Boolean(p.distributionOpened);

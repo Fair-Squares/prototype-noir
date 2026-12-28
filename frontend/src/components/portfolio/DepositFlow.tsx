@@ -11,7 +11,6 @@ import {
   Button,
   EmptyState,
   FormField,
-  InfoDot,
   KpiCard,
   KpiGrid,
   Section,
@@ -417,12 +416,7 @@ export function DepositFlow({ onDeposited }: { onDeposited?: () => void }) {
           ) : null}
 
           <div className="text-caption mt-4 flex items-center gap-1.5 text-text-3">
-            <span>After depositing, your fund shares can be sold to other members if you ever need out.</span>
-            <InfoDot
-              label="About secondary liquidity"
-              content="Selling is never required — holding your position funds homes for the long term. When you do sell, the price is constrained to a band around the last issuance reference price (not current NAV per share)."
-              align="right"
-            />
+            <span>You can withdraw a deposit only while the fund still has uncommitted cash.</span>
           </div>
         </Section>
       ) : null}

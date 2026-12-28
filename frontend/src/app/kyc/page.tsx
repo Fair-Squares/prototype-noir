@@ -5,7 +5,6 @@ import Link from "next/link";
 import KYCFlow from "@/components/KYCFlow";
 import { EligibilityChecklist, type ChecklistItem } from "@/components/verification/EligibilityChecklist";
 import {
-  AdvancedDetails,
   Alert,
   Button,
   EmptyState,
@@ -13,7 +12,6 @@ import {
   KpiGrid,
   LoadingSkeleton,
   PageHeader,
-  ProofChip,
   Section,
   SkeletonKpi,
   StatusChip,
@@ -134,18 +132,7 @@ export default function VerificationPage() {
         "Eligible investors can claim protocol rewards. Eligibility tracks your standing as a verified participant in the fund.",
       nextStep: "Hold a verified fund position to become eligible for rewards.",
     },
-    {
-      label: "DEX access",
-      state: profile.canTradeDex ? "ok" : "off",
-      explanation:
-        "Verified investors can place and match orders to transfer fund stakes peer-to-peer on the order book.",
-      nextStep: "Complete identity verification to unlock the order book.",
-    },
   ];
-
-  // Network-level readiness — configured by the protocol operator, not something
-  // the user acts on. Kept available but demoted out of the actionable checklist.
-  const verifierKeysConfigured = Boolean(eligibility?.recursiveVkConfigured);
 
   return (
     <div className="space-y-6">
@@ -219,24 +206,7 @@ export default function VerificationPage() {
         {loading && !eligibility ? (
           <LoadingSkeleton lines={6} />
         ) : (
-          <div className="space-y-4">
-            <EligibilityChecklist items={checklist} />
-            <AdvancedDetails summary="Protocol-level readiness">
-              <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:gap-4">
-                <div className="flex-shrink-0 sm:w-52">
-                  <ProofChip
-                    label="Verifier keys configured"
-                    state={verifierKeysConfigured ? "ok" : "pending"}
-                  />
-                </div>
-                <p className="text-caption min-w-0 flex-1 text-text-2">
-                  The protocol&rsquo;s proof-verification keys are in place, so private eligibility
-                  proofs can be checked on-chain. This is a network-level readiness check configured
-                  by the protocol operator — no action is needed from you.
-                </p>
-              </div>
-            </AdvancedDetails>
-          </div>
+          <EligibilityChecklist items={checklist} />
         )}
       </Section>
 
@@ -276,7 +246,7 @@ export default function VerificationPage() {
           </li>
           <li className="text-caption text-text-2">
             <span className="font-semibold text-text-1">Verified once, used everywhere.</span> After
-            verification you can invest, vote, and use the order book without repeating the check.
+            verification you can invest and vote without repeating the check.
           </li>
         </ul>
         <p className="text-caption mt-4 border-t border-border pt-3 text-text-3">

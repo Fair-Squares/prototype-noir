@@ -3,7 +3,6 @@
 import {
   KpiCard,
   KpiGrid,
-  SkeletonKpi,
 } from "@/components/ui";
 import {
   formatEUR,
@@ -74,18 +73,6 @@ export function FundParticipationKpis({ stats }: { stats: FundStats }) {
         }
         hint="FSFT shares outstanding. Shares are issued when the fund buys a home, at the price paid, and are valued at that price until the homes are revalued."
       />
-    </KpiGrid>
-  );
-}
-
-/** Skeleton matching the four fund-health tiles. */
-export function FundHealthKpisSkeleton() {
-  return (
-    <KpiGrid cols={4}>
-      <SkeletonKpi />
-      <SkeletonKpi />
-      <SkeletonKpi />
-      <SkeletonKpi />
     </KpiGrid>
   );
 }

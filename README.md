@@ -1,787 +1,268 @@
-# Fair Squares — Decentralized Affordable Housing Fund
+# Fair Squares: decentralized affordable housing fund
 
-A privacy-first housing investment fund built on [Aztec Network](https://aztec.network), using zero-knowledge proofs to protect investor privacy while keeping fund operations fully auditable on-chain.
+A privacy-first housing investment fund built on [Aztec](https://aztec.network). Members deposit into one shared fund, vote on which homes it finances, receive fund shares when a home is bought, and share the rental income of every home. Zero-knowledge proofs keep individual positions and votes private while fund totals stay public.
 
-> **Prototype** — Aztec v6 (`6.0.0`), local network and public testnet; not production-ready, no real funds.
+> **Prototype.** Aztec v6 (`6.0.0`), local network and public testnet. Not audited, not production-ready, no real funds. Read [Known limits](#known-limits) before relying on any of it.
 
----
+## Contents
 
-## Table of Contents
-
-1. [Quick Start](#quick-start)
-2. [How It Works](#how-it-works)
-3. [Operating the Stack](#operating-the-stack)
-4. [Frontend Architecture](#frontend-architecture)
-5. [Wallet & Account Model](#wallet--account-model)
-6. [Contracts Reference](#contracts-reference)
-7. [Development Guide](#development-guide)
+1. [Quick start](#quick-start)
+2. [How it works](#how-it-works)
+3. [Known limits](#known-limits)
+4. [Contracts](#contracts)
+5. [Frontend](#frontend)
+6. [Operating the local stack](#operating-the-local-stack)
+7. [Testing](#testing)
 8. [Troubleshooting](#troubleshooting)
-9. [Project Structure](#project-structure)
+9. [Project structure](#project-structure)
 
 ---
 
-## Quick Start
+## Quick start
 
-### Guided demo (fastest — no Docker, no blockchain)
+### Guided demo (no Docker, no blockchain)
 
 ```bash
 cd frontend && npm ci && npm run demo
 ```
 
-Open **http://localhost:3000/demo**. You play *Sofie*, a first-time saver, and
-walk the whole cycle in five steps — verify → invest → vote → own Fund Shares →
-earn rent (withdraw or reinvest) — one action per screen, on the in-memory
-simulation. Steps that normally wait on time or the fund's keeper (closing the
-vote and buying the home, a month of rent) are clearly tagged **Demo shortcut**.
-"Start over" resets the simulated fund. See [`docs/DEMO_RUNBOOK.md`](docs/DEMO_RUNBOOK.md).
+Open **http://localhost:3000/demo**. You play *Sofie*, a first-time saver, and walk the whole cycle in five steps: verify, invest, vote, own fund shares, earn rent. It runs on an in-memory simulation. Steps that normally wait on time or on the fund's keeper are tagged **Demo shortcut**. See [`docs/DEMO_RUNBOOK.md`](docs/DEMO_RUNBOOK.md).
 
-### Full stack (Aztec network + contracts + frontend)
-
-```bash
-git clone https://github.com/Fair-Squares/prototype-noir.git
-cd prototype-noir
-docker compose --profile aztec up
-```
-
-Open **http://localhost:3000**
-
-Startup sequence (first run ~4 min on 4 cores; re-runs with unchanged
-contracts skip the compile step entirely):
-
-| Step | Time | What happens |
-|------|------|-------------|
-| Anvil (L1) | ~5 s | Local Ethereum chain on port 8545 (automine; the node's AutomineSequencer drives L1 time) |
-| Aztec node | ~30 s | Deploys L1 contracts, starts PXE + sequencer on port 8080 |
-| Bootstrap: compile | ~2 min cold | Compiles 9 Noir contracts in parallel (one nargo job per core, `BOOTSTRAP_COMPILE_JOBS`); skipped when sources are unchanged |
-| Bootstrap: deploy | ~1 min | One SDK process (`scripts/local-deploy.ts`) deploys, wires and seeds the 11 contracts (~26 serial transactions) |
-| Frontend | ~60 s | Production `next build`, then serves on port 3000 with contract addresses in env |
-
-### Simulation mode (no Aztec needed)
+### Simulation mode in Docker
 
 ```bash
 docker compose --profile sim up
 ```
 
-Instant startup — in-memory simulation engine, no blockchain required.
-Good for UI work and demos; the guided tour is at **http://localhost:3000/demo**.
+### Full stack (Aztec network, contracts and frontend)
+
+The published `azteclabs/aztec:6.0.0` image cannot compile contracts, so compile on the host first. This needs Node 24.12 or later.
+
+```bash
+git clone https://github.com/fair-squares/prototype-noir.git
+cd prototype-noir
+./scripts/ci/install-aztec.sh                    # installs the version in .aztec-version
+export PATH="$HOME/.aztec/current/bin:$PATH"
+./scripts/compile-contracts.sh
+docker compose --profile aztec up -d
+```
+
+Open **http://localhost:3000**. The bootstrap checks the compiled artifacts, then `scripts/local-deploy.ts` deploys, wires and seeds 10 contract instances. The frontend does a production build before it serves.
 
 ---
 
-## How It Works
+## How it works
 
 ```
-┌──────────────────────────────────────────────────────────┐
-│                     User (Browser)                        │
-│  BrowserEmbeddedWallet  ←→  Aztec PXE (WASM, in-browser) │
-└───────────────────┬──────────────────────────────────────┘
-                    │ REST API calls
-┌───────────────────▼──────────────────────────────────────┐
-│              Next.js Frontend  (port 3000)                │
-│  Pages: Dashboard | Fund | Invest | Trade | Governance | Rewards | Portfolio | KYC │
-│  API Routes: /api/fund/* | /api/governance/* | /api/rewards/* | /api/kyc/* │
-│  Mode: simulation (default) or live (AZTEC_LIVE=true)     │
-└───────────────────┬──────────────────────────────────────┘
-                    │ AztecNode JSON-RPC
-┌───────────────────▼──────────────────────────────────────┐
-│              Aztec Node  (port 8080)                      │
-│  - PXE (Private eXecution Environment)                    │
-│  - AutomineSequencer (a block per pending tx, no slot wait)│
-│  - P2P + Archive                                          │
-└───────────────────┬──────────────────────────────────────┘
-                    │ L1 rollup
-┌───────────────────▼──────────────────────────────────────┐
-│              Anvil  (port 8545)                           │
-│  Local Ethereum L1 — Rollup + Inbox + Outbox contracts    │
-└──────────────────────────────────────────────────────────┘
+Browser ── REST ──► Next.js (port 3000)
+                      │  simulation (default): in-memory store
+                      │  live (AZTEC_LIVE=true): server-side wallet + PXE
+                      ▼
+                    Aztec node (port 8080) ──► Anvil L1 (port 8545)
 ```
 
-### Privacy Model
+In live mode the **server** holds the wallet and the private execution environment for every demo account. There is no wallet in the browser yet, which is why live mode is for local use only.
+
+### The two numbers a member sees
+
+- **Share value** is the member's shares at the price paid for the homes.
+- **Rent earnings** are a separate, claimable income stream that can be withdrawn or reinvested. Rent never inflates the share value.
+
+Rent follows a cost-based formula, `rate of return × acquisition value`, not the market. The rent of all homes is pooled. The full model is in [`CLAUDE.md`](CLAUDE.md), section "Economic model".
+
+### What is private
 
 | What | Visibility |
 |------|-----------|
-| Who invested | **Private** — only you know |
-| How much you invested | **Private** — only you know |
-| Total fund size | Public |
-| NAV / estimated FSFT price inputs | Public (contract totals + FSFT supply) |
-| Total yield | Public |
-| Governance votes | Public results, private voting (planned) |
-| Private FSFT eligibility proof | Public boolean result, private balance stays hidden |
-| KYC status | Public on-chain, document details stay private via zkPassport |
+| Who made a private deposit | **Private** |
+| Your position and share balance | **Private** |
+| How you voted | **Private**; only the running yes/no totals are public |
+| Your distribution and rent claims (private path) | **Private** recipient |
+| Total deposits, and so the size of each deposit as it lands | Public |
+| Whether a deposit counts as small or large | Public |
+| Proposals and who proposed them | Public |
+| Rent recorded, amounts paid out per round | Public |
 
-Private-holder proof model (today):
-- A private contract call checks your private FSFT balance.
-- The chain stores only a yes/no eligibility flag (`has_private_holder_proof`).
-- The actual private FSFT amount is not published.
-
-Recursive-verification model (v3.1 rollout path):
-- `FundToken.attest_private_holder_recursive(...)` verifies a recursive proof before setting private-holder eligibility.
-- `HousingFund.record_asset_sale_recursive(...)` verifies a recursive proof before writing valuation snapshot fields.
-- `ProtocolRewards.set_user_epoch_weights_recursive(...)` verifies a recursive proof before writing per-user epoch weights.
-
-> **Status caveat:** this is a *rollout path*, not a delivered guarantee. The
-> demo circuits in `proofs/recursive/*` only check input shape (see "What each
-> demo proof actually checks" below), so the verification wiring above does not
-> yet establish the correctness/eligibility properties it is meant to. The
-> "Why this matters" benefits below describe the intended end state.
-
-Why this matters (intended end state, once the circuits are hardened):
-- Private values stay private, but correctness can still be verified on-chain.
-- Users can trust eligibility and valuation updates without trusting a backend operator.
-- The UI can show whether a recursive verifier key is configured for each proof path.
+Some actions also have an opt-in public path, which does link an address to the action. Private actions by one member carry the same credential handle, so an observer can group them without learning who the member is. All known leaks are listed in `CLAUDE.md`, section "Privacy model".
 
 ---
 
-## Operating the Stack
+## Known limits
 
-### Starting
+These come from reading the contracts. They must be resolved before real money is involved.
 
-```bash
-# Full Aztec stack
-docker compose --profile aztec up -d        # detached
-docker compose --profile aztec up           # attached (see logs live)
+- **Deposits do not collect money.** `HousingFund.deposit` and `deposit_private` record an amount but do not transfer EUR into the fund.
+- **Withdrawals do not pay money out.** `withdraw` and `withdraw_private` reduce the recorded deposit but do not transfer EUR to the member, and they do not cancel shares the member already holds.
+- **Payouts favour early depositors.** In each round 30% is reserved for small depositors and 70% goes to the earliest deposits first. The simulation splits pro rata instead, so its figures differ from the contracts.
+- **The rent ceiling applies per entry.** `record_rent` rejects a single entry above the monthly ceiling, but does not add up several entries for the same month.
+- **No yield on idle capital.** The fund can mark capital as parked, but no yield source is connected and none is earned.
+- **No tenancy, land or first-loss logic** exists on chain.
+- **Demo-only authentication.** In live mode any caller of the API can act as any demo account. Do not expose it beyond your own machine.
+- **The secondary market is hidden.** The `FSFTDex` contract and the `/dex` page still work, but nothing in the app links to them.
+- The frontend cannot drive the public testnet. Testnet is reached through the scripts in `scripts/`.
 
-# Simulation only
-docker compose --profile sim up -d
-```
+---
 
-### Stopping
+## Contracts
 
-```bash
-docker compose --profile aztec down         # stops containers, keeps volumes
-docker compose --profile aztec down -v      # stops AND deletes all data (full reset)
-```
+| Contract | Location | Purpose |
+|----------|----------|---------|
+| `KYCVerifier` | `contracts/kyc_verifier/` | Investor, property owner and council roles; private KYC credentials |
+| `HousingFund` | `contracts/housing_fund/` | Deposits, withdrawals, share distribution, rent, covenants |
+| `Governance` | `contracts/governance/` | Property listings, council review, proposals, private voting |
+| `ProtocolRewards` | `contracts/protocol_rewards/` | Participation reward (FSP) emission and claims |
+| `FSFTDex` | `contracts/fsft_dex/` | Anonymous FSFT/EUR order book (hidden in the app) |
+| `deposit_note` | `contracts/deposit_note/` | Shared library: the private deposit note |
 
-> ⚠️ **Never restart Anvil independently.** Anvil holds the L1 state that the
-> Aztec node depends on. Restarting only Anvil invalidates all deployed L1
-> contracts and breaks the L2 node. Always restart the full stack:
-> ```bash
-> docker compose --profile aztec down && docker compose --profile aztec up
-> ```
+Tokens are instances of the vendored [aztec-standards](contracts/vendor/aztec-standards) contracts, not our own code:
 
-### Viewing Logs
+| Instance | Standard | Minter |
+|----------|----------|--------|
+| FSFT (fund shares) | AIP-20 `Token` | `HousingFund` |
+| EUR (test currency) | AIP-20 `Token` | `Dripper` faucet |
+| FSP (participation rewards) | AIP-20 `Token` | `ProtocolRewards` |
+| Property deed | AIP-721 `NFT` | `HousingFund` |
 
-```bash
-# All services
-docker compose --profile aztec logs -f
+Minters are fixed at deployment, so the deployment order matters.
 
-# Individual services
-docker logs -f fair-squares-noir-aztec-1           # Aztec node (sequencer output)
-docker logs -f fair-squares-noir-anvil-1           # L1 chain
-docker logs -f fair-squares-noir-aztec-bootstrap-1 # Contract deployment
-docker logs -f fair-squares-noir-frontend-1        # Next.js
-```
-
-### Service Status
-
-```bash
-docker compose --profile aztec ps -a
-```
-
-Expected healthy state:
+### Wiring after deployment
 
 ```
-NAME                                  STATUS
-fair-squares-noir-anvil-1             Up (healthy)
-fair-squares-noir-aztec-1             Up (healthy)
-fair-squares-noir-aztec-bootstrap-1   Exited (0)    ← exit 0 = success
-fair-squares-noir-frontend-1          Up
+HousingFund.set_contracts(kyc_verifier, fund_token, governance)
+HousingFund.set_property_nft(property_nft)
+HousingFund.set_eur_token(eur_token)
+ProtocolRewards.set_protocol_token(protocol_token)
 ```
 
-### Checking Deployed Contract Addresses
+### Main entry points
 
-```bash
-# From the shared volume (written by bootstrap)
-docker exec fair-squares-noir-frontend-1 cat /app/.env.local
-
-# Or read the volume directly
-docker run --rm -v fair-squares-noir_contract-env:/out \
-  alpine cat /out/.env.contracts
 ```
+HousingFund
+  deposit_private(...) / withdraw_private(hinted_deposit)      everyday private path
+  deposit(amount: u64) / withdraw(amount: u64)                 public path
+  claim_distribution_private(...)                              receive shares
+  claim_rent_private(...) / reinvest_rent_private(...)         rent
+  record_rent(property_id: u32, amount: u64)                   keeper only
+  get_fund_stats() -> FundStatsView
 
-### Checking the Aztec Node
+Governance
+  submit_listing(...) -> council_approve(...) -> create_proposal_from_listing(...)
+  create_proposal(description_hash: Field, amount: u64) -> u32
+  set_proposal_covenant(...)                                   rent ceiling and lock
+  cast_vote_private(...)
+  finalize_proposal(proposal_id: u32) / execute_proposal(proposal_id: u32)
 
-```bash
-# Node info (version, L1 contracts, block height)
-curl -s http://localhost:8080 \
-  -H "Content-Type: application/json" \
-  -d '{"jsonrpc":"2.0","method":"node_getNodeInfo","id":1}' | jq .result.nodeVersion
-
-# Current block number
-curl -s http://localhost:8080 \
-  -H "Content-Type: application/json" \
-  -d '{"jsonrpc":"2.0","method":"node_getBlockNumber","id":1}' | jq .result
-```
-
-### Checking the L1 (Anvil)
-
-```bash
-# Current L1 block
-cast block-number --rpc-url http://localhost:8545
-
-# Rollup contract address (set during aztec node startup)
-curl -s http://localhost:8080 \
-  -H "Content-Type: application/json" \
-  -d '{"jsonrpc":"2.0","method":"node_getNodeInfo","id":1}' \
-  | jq '.result.l1ContractAddresses.rollupAddress'
-```
-
-### Redeploying Contracts (Without Full Restart)
-
-If contracts need to be redeployed (e.g., after a code change):
-
-```bash
-# Stop and remove the bootstrap container + contract volume
-docker rm -f fair-squares-noir-aztec-bootstrap-1
-docker volume rm fair-squares-noir_contract-env
-
-# Re-run bootstrap
-docker compose --profile aztec up aztec-bootstrap
-# Wait for exit 0, then restart frontend
-docker compose --profile aztec restart frontend
+KYCVerifier
+  register_kyc(user) / issue_credential(recipient, nonce)
+  revoke_kyc(user) and revoke_credential(commitment)           both are needed to revoke
 ```
 
 ---
 
-### Recursive Verification Configuration (Optional)
+## Frontend
 
-You can keep default behavior or enable stricter recursive-proof flows.
+Next.js 15, React 19 and Tailwind CSS 4. The mode is set by environment variables:
 
-Set these env vars before bootstrap:
+| Variable | Default | Effect |
+|----------|---------|--------|
+| `AZTEC_LIVE` | `false` | `true` makes the API routes use the real contracts |
+| `NEXT_PUBLIC_SIMULATION` | `true` | Tells the UI it is running on the simulation |
+| `NEXT_PUBLIC_DEV_MODE` | `false` | Shows developer tools and test accounts |
+| `NEXT_PUBLIC_AZTEC_PXE_URL` | `http://localhost:8080` | Aztec node URL (`http://aztec:8080` in Docker) |
+| `NEXT_PUBLIC_*_ADDRESS` | none | Contract and test account addresses, written by the bootstrap |
 
-```bash
-FUND_TOKEN_PRIVATE_HOLDER_VK_HASH=<field hash or 0>
-HOUSING_FUND_VALUATION_VK_HASH=<field hash or 0>
-PROTOCOL_REWARDS_WEIGHTS_VK_HASH=<field hash or 0>
-REQUIRE_RECURSIVE_PROOFS=false
-```
+Live mode **does not fall back to the simulation**. If a contract read fails, the route returns an error.
 
-Notes:
-- `0` means "not configured" (default).
-- When a VK hash is configured, contracts expose recursive-proof entrypoints for that path.
-- `REQUIRE_RECURSIVE_PROOFS=true` makes attest API routes reject requests that do not include a recursive proof bundle.
+| Page | Purpose |
+|------|---------|
+| `/` | Impact overview and next step |
+| `/fund`, `/fund/[id]`, `/fund/submit` | Homes, project dossier, submit a home |
+| `/portfolio` | Deposit, claims, rent, withdrawal |
+| `/governance`, `/governance/[id]` | Votes |
+| `/kyc` | Verification |
+| `/learn` | About, glossary, technical parameters |
+| `/demo` | Guided walkthrough (simulation only) |
 
-### End-to-end local bundle flow (Docker + live API)
+`/invest`, `/rewards`, `/explain` and `/reference` redirect to their new places.
 
-Generate a bundle first (host machine with `nargo` + `bb` installed):
-
-```bash
-node scripts/generate-recursive-proof-bundle.mjs fsft-holder \
-  --address 0x<your_aztec_account_address> \
-  --out proofs/output/fsft-holder.json
-```
-
-If those binaries are not in `PATH`, set:
+For local development without Docker:
 
 ```bash
-export NARGO_BIN=/usr/src/noir/noir-repo/target/release/nargo
-export BB_BIN=/usr/src/barretenberg/cpp/build/bin/bb-avm
-```
-
-Use the generated VK hash for bootstrap:
-
-```bash
-export FUND_TOKEN_PRIVATE_HOLDER_VK_HASH="$(jq -r '.vkHashDecimal' proofs/output/fsft-holder.json)"
-export REQUIRE_RECURSIVE_PROOFS=true
-docker compose --profile aztec up
-```
-
-Submit the recursive bundle to the live route:
-
-```bash
-node scripts/submit-recursive-bundle.mjs governance \
-  --bundle proofs/output/fsft-holder.json \
-  --address 0x<your_aztec_account_address> \
-  --account-index 0
-```
-
-Expected result: HTTP 200 with `privateFsftProofMode: "recursive-verified"`.
-
-Other bundle kinds:
-- `valuation` -> `HOUSING_FUND_VALUATION_VK_HASH`
-- `rewards` -> `PROTOCOL_REWARDS_WEIGHTS_VK_HASH`
-
-Implementation note:
-- The circuits in `proofs/recursive/*` are integration/demo circuits for recursive wiring.
-- They only check input shape / non-zero values. They do NOT bind to live private
-  note state, do NOT bind their witnesses with a Poseidon2 commitment, and expose
-  identity/amount inputs publicly. They must not be relied on for any security or
-  privacy property until hardened.
-
-What each demo proof actually checks today (NOT what a production version would prove):
-- FSFT holder proof: checks its inputs are non-zero plus a hardcoded `signal == 1`
-  placeholder. It does **not** prove "I hold private FSFT" — it never reads any
-  balance or note.
-- Valuation proof: checks its inputs are non-zero. It does **not** constrain any
-  relationship between sale price and minted FSFT, so it proves nothing about the
-  valuation calculation.
-- Rewards weight proof: checks its inputs are non-zero and that the weights sum is
-  non-zero. It does **not** prove the weights were computed from valid inputs.
-
----
-
-## Frontend Architecture
-
-### Dual-Mode Design
-
-The frontend runs in two modes, controlled by environment variables:
-
-| Variable | Value | Effect |
-|----------|-------|--------|
-| `NEXT_PUBLIC_SIMULATION` | `true` (default) | In-memory simulation engine |
-| `NEXT_PUBLIC_SIMULATION` | `false` | Live mode (reads contract state) |
-| `AZTEC_LIVE` | `true` | Server-side routes call Aztec node |
-| `NEXT_PUBLIC_DEV_MODE` | `true` | Skip KYC in UI, show test accounts |
-
-In live mode (`AZTEC_LIVE=true`), every API route tries the real contract first
-and falls back to simulation if it fails:
-
-```typescript
-// Every API route follows this pattern
-if (isLiveModeEnabled()) {
-  try {
-    const data = await getLive...();
-    return NextResponse.json({ ...data, source: "aztec" });
-  } catch {
-    // Falls back silently
-  }
-}
-return NextResponse.json({ ...getSimulation...(), source: "simulation" });
-```
-
-### Request Flow
-
-```
-Browser                    Next.js Server              Aztec Node
-  │                             │                          │
-  ├─ GET /api/fund/stats ──────►│                          │
-  │                             ├─ isLiveModeEnabled?      │
-  │                             │   yes: getLiveFundStats() │
-  │                             ├─────────────────────────►│
-  │                             │◄── simulateTx result ────┤
-  │◄── { source: "aztec" } ─────┤                          │
-  │                             │   no / error: simulation  │
-  │◄── { source: "simulation" } ┤                          │
-```
-
-### Server vs Client Separation
-
-| Concern | Where | Why |
-|---------|-------|-----|
-| Contract reads (simulate) | Server (API routes) | Node.js `AztecNode` client, no NAPI |
-| Contract writes (send) | **Client (browser)** | Needs signing keys, user approval |
-| Wallet key management | **Client (browser)** | `BrowserEmbeddedWallet` uses WASM |
-| zkPassport verification | Client + Server | Proof generated client-side, verified on-chain |
-
-> **Note on `@aztec/wallets/embedded`**: The `EmbeddedWallet` package exists in
-> two exports — `browser` (WASM, works in Next.js client components) and `node`
-> (NAPI binaries). Server-side Next.js routes use the `node` export which requires
-> native binaries incompatible with the frontend container's Node.js version.
-> Therefore: **never import `@aztec/wallets/embedded` in server components or
-> API routes**. Use it only in `'use client'` components.
-
----
-
-## Wallet & Account Model
-
-### Test Accounts (Local Devnet)
-
-The Aztec local devnet pre-deploys 3 Schnorr accounts. These are the same
-accounts the bootstrap script imports and uses for contract deployment:
-
-| Account | Role | Address |
-|---------|------|---------|
-| test0 | Admin (deploys all contracts) | From `NEXT_PUBLIC_ADMIN_ADDRESS` |
-| test1 | Test investor | Pre-known key |
-| test2 | Test investor | Pre-known key |
-
-Account keys come from `INITIAL_TEST_SECRET_KEYS` in `@aztec/accounts/testing`.
-
-### Browser Wallet Connection
-
-The frontend uses `BrowserEmbeddedWallet` for client-side interactions:
-
-```typescript
-// In a 'use client' component:
-import { EmbeddedWallet } from "@aztec/wallets/embedded";
-// ↑ resolves to BrowserEmbeddedWallet in browser context (WASM, no NAPI)
-
-const wallet = await EmbeddedWallet.create("http://aztec:8080", {
-  ephemeral: true,  // in-memory, no persistence
-});
-
-// Import test accounts
-const { INITIAL_TEST_SECRET_KEYS } = await import("@aztec/accounts/testing");
-// ... create and register Schnorr accounts
-```
-
-See `src/hooks/useAztecWallet.ts` for the full React hook.
-
-### Server-Side (API Routes)
-
-API routes use `createAztecNodeClient` for read-only node access:
-
-```typescript
-import { getNode } from "@/lib/aztecClient";
-const node = await getNode();
-const info = await node.getNodeInfo();
-```
-
-For contract simulations, the `getWallet()` helper in `aztecClient.ts` returns
-the node client. This works for `.simulate()` calls on contracts but **not**
-for `.send()` (which requires signing keys). Write operations must be done
-from the browser.
-
----
-
-## Contracts Reference
-
-### Overview
-
-| Contract | File | Purpose |
-|----------|------|---------|
-| `KYCVerifier` | `contracts/kyc_verifier/` | KYC registry — prove identity without revealing documents |
-| `FundToken` (FSFT) | `contracts/fund_token/` | ERC-20-like token with public + private balances |
-| `HousingFund` | `contracts/housing_fund/` | Core fund: deposit, withdraw, yield, DeFi routing |
-| `Governance` | `contracts/governance/` | Property proposals and voting |
-| `DeFiVault` | `contracts/defi_vault/` | Yield stub (simulates 3% APY on locked funds) |
-| `FSFTDex` | `contracts/fsft_dex/` | Investor-only FSFT/EUR orderbook with NAV guardrails |
-| `ProtocolRewards` | `contracts/protocol_rewards/` | Protocol token epoch emissions and claims |
-
-### Contract Wiring
-
-After deployment, contracts are connected:
-
-```
-HousingFund.set_contracts(kyc, token, vault, gov)
-DeFiVault.set_housing_fund(housing_fund)
-FundToken.set_admin(housing_fund)
-ProtocolToken.set_admin(protocol_rewards)
-```
-
-This means:
-- **HousingFund** is the entry point for all user operations
-- HousingFund calls FundToken to mint/burn shares
-- HousingFund calls DeFiVault to lock/unlock yield
-- HousingFund checks KYCVerifier before allowing deposits
-- HousingFund calls Governance for proposal execution
-
-### Key Public Functions
-
-```
-HousingFund:
-  deposit(amount: Field)           — invest in the fund
-  withdraw(amount: Field)          — exit your position
-  get_total_deposits() → Field     — total fund value
-  get_investor_count() → Field     — number of investors
-
-KYCVerifier:
-  is_verified(address: AztecAddress) → bool   — KYC check
-  register(address: AztecAddress)             — admin registers a user
-
-FundToken:
-  balance_of_public(address) → Field    — public balance
-  total_supply() → Field                — total FSFT tokens
-
-Governance:
-  create_proposal(title_hash, desc_hash, amount) → Field   — propose
-  vote(proposal_id, yes_votes, no_votes)                   — vote
-  get_proposal(id) → Proposal                              — read
-```
-
-### Contract Addresses
-
-Set automatically by bootstrap into `frontend/.env.local`:
-
-```env
-NEXT_PUBLIC_KYC_VERIFIER_ADDRESS=0x...
-NEXT_PUBLIC_FUND_TOKEN_ADDRESS=0x...
-NEXT_PUBLIC_DEFI_VAULT_ADDRESS=0x...
-NEXT_PUBLIC_HOUSING_FUND_ADDRESS=0x...
-NEXT_PUBLIC_GOVERNANCE_ADDRESS=0x...
-NEXT_PUBLIC_FSFT_DEX_ADDRESS=0x...
-NEXT_PUBLIC_EUR_TOKEN_ADDRESS=0x...
-NEXT_PUBLIC_PROTOCOL_TOKEN_ADDRESS=0x...
-NEXT_PUBLIC_PROTOCOL_REWARDS_ADDRESS=0x...
-NEXT_PUBLIC_ADMIN_ADDRESS=0x...
+cd frontend && npm ci && npm run dev
 ```
 
 ---
 
-## Development Guide
-
-### Option A: Full Docker (recommended)
+## Operating the local stack
 
 ```bash
-docker compose --profile aztec up
+docker compose --profile aztec up -d        # start
+docker compose --profile aztec ps -a        # status; aztec-bootstrap should show "Exited (0)"
+docker compose --profile aztec logs -f      # logs; add a service name to narrow them
+docker compose --profile aztec down -v      # stop and delete all local chain data
 ```
 
-Edit files in `frontend/src/` — Next.js hot-reloads inside the container.
-Edit contracts in `contracts/` — requires re-running bootstrap to recompile.
+Services: `aztec` (Anvil and the node in one container), `aztec-bootstrap`, `frontend`, `fsft-seed`.
 
-### Option B: Simulation Only
+Anvil holds the L1 state the node depends on. If the `aztec` container restarts, reset the whole stack with `down -v`.
+
+After a contract change, recompile and deploy again:
 
 ```bash
-docker compose --profile sim up
-# or locally:
-cd frontend && npm install && npm run dev
+./scripts/compile-contracts.sh
+docker compose --profile aztec down -v && docker compose --profile aztec up -d
 ```
 
-All Aztec code is bypassed. Instant reload, no blockchain needed.
-
-### Option C: Hybrid (Aztec in Docker, Frontend Local)
+The frontend container serves a production build. For hot reload:
 
 ```bash
-# Start Aztec + bootstrap only (no frontend)
-docker compose --profile aztec up anvil aztec aztec-bootstrap
-
-# Wait for bootstrap to finish, then:
-cp "$(docker run --rm -v fair-squares-noir_contract-env:/out alpine cat /out/.env.contracts)" \
-   frontend/.env.local
-
-# Run frontend locally
-cd frontend && npm install && npm run dev
+FRONTEND_DEV=1 docker compose --profile aztec up -d frontend
 ```
 
-### Rebuilding After Contract Changes
+Useful settings, all optional: `GOVERNANCE_VOTING_WINDOW_BLOCKS` (12 in compose), `PXE_PROVER_ENABLED=true` for real client proofs, `FRONTEND_PORT`. Blocks are produced only when there is a transaction, so voting windows advance with activity, not with the clock.
+
+To deploy to the public testnet, follow "Full testnet deploy" in [`CLAUDE.md`](CLAUDE.md).
+
+---
+
+## Testing
 
 ```bash
-# Stop bootstrap + frontend (keep Anvil + Aztec running)
-docker rm -f fair-squares-noir-aztec-bootstrap-1 fair-squares-noir-frontend-1
-docker volume rm fair-squares-noir_contract-env
-
-# Re-run bootstrap (recompiles + redeploys)
-docker compose --profile aztec up aztec-bootstrap
-
-# Watch bootstrap logs
-docker logs -f fair-squares-noir-aztec-bootstrap-1
-
-# Once bootstrap exits 0, restart frontend
-docker compose --profile aztec up frontend
+./scripts/aztec-test.sh                  # contract tests; needs the aztec toolchain
+./scripts/aztec-test.sh housing_fund     # one contract
+cd frontend && npm test                  # frontend unit tests
+cd frontend && npm run typecheck
 ```
 
-### Adding a New Contract Function
-
-1. Add the function to the Noir contract in `contracts/<name>/src/main.nr`
-2. Run bootstrap to recompile and redeploy
-3. The artifact JSON in `frontend/src/artifacts/` is regenerated automatically
-4. Add the call to `frontend/src/lib/aztecLive.ts`
-5. Add API route in `frontend/src/app/api/`
-6. Add simulation fallback in `frontend/src/lib/simulation.ts`
-
-### Environment Variables
-
-| Variable | Default | Description |
-|----------|---------|-------------|
-| `NEXT_PUBLIC_AZTEC_PXE_URL` | `http://aztec:8080` | Aztec node URL |
-| `NEXT_PUBLIC_SIMULATION` | `true` | Use simulation engine |
-| `AZTEC_LIVE` | `false` | Server routes call real contracts |
-| `NEXT_PUBLIC_DEV_MODE` | `false` | Skip KYC, show dev tools |
-| `NEXT_PUBLIC_KYC_VERIFIER_ADDRESS` | — | Set by bootstrap |
-| `NEXT_PUBLIC_FUND_TOKEN_ADDRESS` | — | Set by bootstrap |
-| `NEXT_PUBLIC_HOUSING_FUND_ADDRESS` | — | Set by bootstrap |
-| `NEXT_PUBLIC_GOVERNANCE_ADDRESS` | — | Set by bootstrap |
-| `NEXT_PUBLIC_DEFI_VAULT_ADDRESS` | — | Set by bootstrap |
-| `NEXT_PUBLIC_FSFT_DEX_ADDRESS` | — | Set by bootstrap |
-| `NEXT_PUBLIC_EUR_TOKEN_ADDRESS` | — | Set by bootstrap |
-| `NEXT_PUBLIC_PROTOCOL_TOKEN_ADDRESS` | — | Set by bootstrap |
-| `NEXT_PUBLIC_PROTOCOL_REWARDS_ADDRESS` | — | Set by bootstrap |
-| `NEXT_PUBLIC_ADMIN_ADDRESS` | — | Set by bootstrap |
-| `GOVERNANCE_VOTING_WINDOW_BLOCKS` | `12` (compose) | Voting window in L2 blocks (set by bootstrap) |
-| `BOOTSTRAP_COMPILE_JOBS` | number of cores | Parallel nargo compiles during bootstrap (~0.45 GB each) |
-
-The local network produces an L2 block per pending transaction (the v6
-`AutomineSequencer` warps L1 time instead of waiting for slots), so the voting
-window advances with activity, not wall-clock time: `scripts/seed-fsft.sh`
-pushes the chain past a deadline by sending filler transactions.
+Both suites run in CI on pull requests and on pushes to `main`. The private flows are covered by end-to-end scripts that need the local stack: see [`scripts/e2e/README.md`](scripts/e2e/README.md).
 
 ---
 
 ## Troubleshooting
 
-### Frontend shows "simulation" even with AZTEC_LIVE=true
+**The bootstrap exits with an error.** Run `docker compose --profile aztec logs aztec-bootstrap`. A message about missing or stale artifacts means `./scripts/compile-contracts.sh` has to run first.
 
-The live mode call failed silently. Check:
+**"Contract's public bytecode has not been transpiled".** The artifact came from `nargo compile`. Use `aztec compile` or `./scripts/compile-contracts.sh`.
 
-```bash
-docker logs fair-squares-noir-frontend-1 | grep "live mode failed"
-```
+**Every transaction fails with "Not enough balance for fee payer" after a dependency update.** The container kept its old packages. Run `docker compose --profile aztec up -d --build --force-recreate --renew-anon-volumes frontend fsft-seed`.
 
-Common causes:
-- Bootstrap didn't finish yet (wait for `exit 0` in `docker ps`)
-- Contract addresses not set in `.env.local` (check `docker exec frontend-1 cat /app/.env.local`)
-- Aztec node unreachable (`curl http://localhost:8080/status`)
-
-### Bootstrap exits with code 1
-
-```bash
-docker logs fair-squares-noir-aztec-bootstrap-1 | tail -30
-```
-
-If you see `"connection refused"` → the Aztec node isn't healthy yet. Bootstrap
-waits for health, but if the node crashed, restart the full stack.
-
-If you see `"deploy failed"` → a contract function name mismatch. Check that
-artifact function names don't have `__aztec_nr_internals__` prefix:
-
-```bash
-# Inside bootstrap container:
-docker run --rm --entrypoint bash \
-  -v ./contracts:/workspace/contracts \
-  azteclabs/aztec:6.0.0 \
-  -c "cat /workspace/contracts/housing_fund/target/housing_fund.json | \
-      python3 -c \"import json,sys; a=json.load(sys.stdin); \
-      print([f['name'] for f in a['functions'][:10]])\""
-```
-
-### `NAPI binary not found` in frontend logs
-
-You're importing `@aztec/wallets/embedded` in a server component or API route.
-Move the import to a `'use client'` component only. See [Server vs Client Separation](#server-vs-client-separation).
-
-### Anvil was restarted and now nothing works
-
-Full stack teardown required — Anvil is stateful and the Aztec L2 keeps
-references to L1 contract addresses from the original Anvil instance.
-
-```bash
-docker compose --profile aztec down -v   # -v removes volumes too
-docker compose --profile aztec up
-```
-
-### `Module not found: @aztec/wallets/embedded`
-
-The package wasn't installed:
-
-```bash
-cd frontend && npm install @aztec-labs/wallets@6.0.0
-# Then rebuild:
-docker compose --profile aztec build frontend
-```
-
-### Contract call returns `ABI encoder failed`
-
-Usually means you're using an alias (`accounts:test0`, `contracts:housing_fund`)
-in a position that expects a real hex address. Use the actual `$VAR` value.
-
-### Blocks stopped being produced
-
-```bash
-# Check sequencer logs
-docker logs fair-squares-noir-aztec-1 | grep -i "block\|error\|sequencer" | tail -20
-
-# Check L1 (Anvil) is still running
-curl http://localhost:8545 -d '{"jsonrpc":"2.0","method":"eth_blockNumber","id":1}'
-```
-
-If Anvil is healthy but no L2 blocks appear, the rollup may have failed to
-submit. Restart the full stack.
+**API routes return 500 in live mode.** Check that the bootstrap exited with 0 and that `curl http://localhost:8080/status` answers.
 
 ---
 
-## Project Structure
+## Project structure
 
 ```
-fair-squares-noir/
-│
-├── docker-compose.yml                 # Full stack orchestration
-│   # profiles:
-│   #   aztec = anvil + aztec + bootstrap + frontend
-│   #   sim   = frontend only (simulation mode)
-│
-├── contracts/                         # Noir smart contracts
-│   ├── kyc_verifier/
-│   │   ├── src/main.nr               # KYC registry contract
-│   │   └── Nargo.toml
-│   ├── fund_token/
-│   │   ├── src/main.nr               # FSFT token (public + private balances)
-│   │   └── Nargo.toml
-│   ├── housing_fund/
-│   │   ├── src/main.nr               # Core fund logic
-│   │   └── Nargo.toml
-│   ├── governance/
-│   │   ├── src/main.nr               # Proposals + voting
-│   │   └── Nargo.toml
-│   └── defi_vault/
-│       ├── src/main.nr               # Yield stub (3% APY)
-│       └── Nargo.toml
-│
-├── scripts/
-│   └── bootstrap-local-network.sh    # Compile → deploy → wire → write .env
-│
-├── docs/
-│   └── REFERENCES.md                 # Aztec + zkPassport doc links
-│
-└── frontend/                         # Next.js 15 application
-    ├── Dockerfile
-    ├── package.json
-    ├── .env.local                     # Auto-generated by bootstrap (gitignored)
-    │
-    └── src/
-        ├── app/
-        │   ├── page.tsx              # Dashboard (fund stats)
-        │   ├── fund/page.tsx         # Housing fund activity + share price formation
-        │   ├── invest/page.tsx       # Deposit / withdraw
-        │   ├── rewards/page.tsx      # Protocol token distribution progress
-        │   ├── governance/page.tsx   # Proposals list
-        │   ├── governance/[id]/page.tsx  # Proposal detail + vote
-        │   ├── portfolio/page.tsx    # Your balance + share
-        │   ├── kyc/page.tsx          # KYC verification flow
-        │   └── api/
-        │       ├── fund/stats/       # GET  fund totals
-        │       ├── fund/deposit/     # POST deposit
-        │       ├── fund/withdraw/    # POST withdraw
-        │       ├── kyc/status/       # GET  KYC status
-        │       ├── kyc/register/     # POST register
-        │       ├── governance/proposals/  # GET proposals
-        │       ├── governance/vote/  # POST vote
-        │       ├── rewards/overview/ # GET global FSP distribution status
-        │       ├── portfolio/        # GET portfolio
-        │       └── wallet/accounts/  # GET registered accounts
-        │
-        ├── components/
-        │   ├── WalletConnect.tsx     # Connect button + account picker
-        │   ├── FundStats.tsx         # Dashboard stats cards
-        │   ├── InvestForm.tsx        # Deposit/withdraw form
-        │   ├── KYCFlow.tsx           # zkPassport KYC steps
-        │   ├── PrivateBalance.tsx    # Your private balance
-        │   └── ProposalCard.tsx      # Governance proposal card
-        │
-        ├── hooks/
-        │   └── useAztecWallet.ts     # React hook: BrowserEmbeddedWallet
-        │
-        ├── artifacts/                # Contract TypeScript wrappers
-        │   ├── KYCVerifier.ts        # (generated by bootstrap)
-        │   ├── FundToken.ts
-        │   ├── HousingFund.ts
-        │   ├── Governance.ts
-        │   └── DeFiVault.ts
-        │
-        └── lib/
-            ├── aztecClient.ts        # AztecNode client (server-safe, no NAPI)
-            ├── aztecLive.ts          # Live contract calls (server API routes)
-            ├── aztec.ts              # PXE URL + mode helpers
-            ├── contracts.ts          # Client-side API wrappers
-            ├── simulation.ts         # In-memory simulation engine
-            └── zkpassport.ts         # zkPassport SDK integration
+contracts/            Noir contracts, plus vendor/aztec-standards
+scripts/              Compile, deploy, seed and testnet scripts
+scripts/e2e/          End-to-end tests of the private flows
+frontend/src/app/     Pages and API routes
+frontend/src/lib/     Simulation, server wallet, domain logic, unit tests
+docs/                 Demo runbook, design notes, references
+.agents/skills/       Skills for coding agents (sources in UPSTREAMS.md)
+CLAUDE.md             Canonical guide: economic model, privacy model, UI rules
 ```
-
----
-
-## Tech Stack
-
-| Component | Technology | Version |
-|-----------|-----------|---------|
-| Smart contracts | Noir / Aztec.nr | `aztec-labs-eng/aztec-nr@v6.0.0` |
-| ZK runtime | Aztec Network (devnet) | `azteclabs/aztec:6.0.0` |
-| L1 chain | Anvil (Foundry) | bundled in Aztec image |
-| Frontend | Next.js 15, React 19 | — |
-| Styling | Tailwind CSS 4 | — |
-| Language | TypeScript | — |
-| Wallet (browser) | `@aztec-labs/wallets/embedded` (WASM) | `6.0.0` |
-| Identity | zkPassport SDK (dev mode) | `@zkpassport/sdk` |
-
----
 
 ## License
 
-MIT
+[MIT](LICENSE)

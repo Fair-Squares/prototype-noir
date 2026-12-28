@@ -21,11 +21,13 @@ export type NavSection = {
  * - `tier: "more-account"` → occasional tasks, tucked under the "More" menu.
  * - `tier: "more-reference"` → reference / help, under "More" below a divider.
  *
- * Target IA: 7 destinations for 3 personas.
- * Home · Homes · Portfolio (primary) — Vote · Trade · Verification (More) —
+ * Target IA: 6 destinations for 3 personas.
+ * Home · Homes · Portfolio (primary) — Votes · Verification (More) —
  * About (reference). Deposit/withdraw and every claim live on Portfolio (the
  * money hub); learn/explain/reference are one About door. /invest, /rewards,
  * /explain and /reference redirect (next.config.ts) so old links keep working.
+ * The secondary market (/dex) is hidden on purpose: the page still answers on
+ * its URL, but nothing in the app links to it.
  */
 export const NAV_SECTIONS: NavSection[] = [
   {
@@ -35,15 +37,14 @@ export const NAV_SECTIONS: NavSection[] = [
       { num: "02", label: "Homes",        href: "/fund",       blurb: "Every home, from submission to owned", tier: "primary" },
       { num: "03", label: "Portfolio",    href: "/portfolio",  blurb: "Your money: value, deposit, claims",   tier: "primary" },
       { num: "04", label: "Votes",            href: "/governance", blurb: "The community vote on homes",       tier: "more-account" },
-      { num: "05", label: "Secondary market", href: "/dex",        blurb: "Optional: sell or buy fund shares", tier: "more-account" },
-      { num: "06", label: "Verification", href: "/kyc",        blurb: "Identity and investor status",         tier: "more-account" },
+      { num: "05", label: "Verification", href: "/kyc",        blurb: "Identity and investor status",         tier: "more-account" },
     ],
   },
   {
     label: "Reference",
     items: [
-      { num: "07", label: "Guided demo",        href: "/demo",  blurb: "The whole cycle in five steps",     tier: "more-reference" },
-      { num: "08", label: "About Fair Squares", href: "/learn", blurb: "Mission, how it works, parameters", tier: "more-reference" },
+      { num: "06", label: "Guided demo",        href: "/demo",  blurb: "The whole cycle in five steps",     tier: "more-reference" },
+      { num: "07", label: "About Fair Squares", href: "/learn", blurb: "Mission, how it works, parameters", tier: "more-reference" },
     ],
   },
 ];
