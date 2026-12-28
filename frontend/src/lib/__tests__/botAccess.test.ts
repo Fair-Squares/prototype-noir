@@ -22,4 +22,11 @@ describe("search engines and AI assistants", () => {
   it("read that this is a demo without real money", () => {
     expect(publicFile("llms.txt")).toMatch(/no real money/i);
   });
+
+  it("get the text of a page in its place, without running scripts", () => {
+    // React moves the content of a large boundary to a hidden block after the
+    // footer. A boundary around every page would hide them all from crawlers.
+    const layout = readFileSync(new URL("../../app/layout.tsx", import.meta.url), "utf8");
+    expect(layout).not.toContain("<Suspense");
+  });
 });

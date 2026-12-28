@@ -820,7 +820,10 @@ never invent one. Home pages end with "This home and its numbers are made up for
 The owner wants them in. `public/robots.txt` welcomes every crawler, `public/llms.txt` describes
 the demo in plain text, `app/sitemap.ts` lists the public pages, and the home page carries
 schema.org data that points to the publisher on fair-squares.nl (`lib/site.ts`). Pages must keep
-making sense without JavaScript: story pages render the person's own words on the server. The
+making sense without JavaScript: story pages render the person's own words on the server, and the
+layout has no `<Suspense>` around the page, because React would move the text of larger pages to a
+hidden block after the footer. (Without it, a page that arrives in pieces on a very busy machine can
+log React error 418 and re-render once; that is the lesser problem.) The
 text for machines follows the same rules as the screens and says it is a demo without real money.
 When you add or remove a page, update the sitemap and `llms.txt` (`botAccess.test.ts` compares
 them). API answers and individual example homes are `noindex`.
