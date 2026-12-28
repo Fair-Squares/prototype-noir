@@ -199,7 +199,7 @@ export async function sendExpectFail(
 //   Governance    -> governance-Governance
 //   FSFTDex       -> fsft_dex-FSFTDex
 //   ProtocolRewards -> protocol_rewards-ProtocolRewards
-//   EUR + FUND tokens -> token_contract-Token   (protocol token -> protocol_rewards-Token)
+//   EUR, FUND and protocol tokens -> token_contract-Token
 // ===========================================================================
 
 // A method-bound Contract -- loosely typed (we only ever touch `.methods.*`).
