@@ -165,7 +165,6 @@ pub contract HousingFund {
         pub admin: AztecAddress,
         pub kyc_verifier: AztecAddress,
         pub fund_token: AztecAddress,
-        pub defi_vault: AztecAddress,
         pub governance: AztecAddress,
         // AIP-721 property-deed NFT (this fund is its minter). Optional: when
         // unset, distribution still works and no deed is minted.
@@ -407,7 +406,6 @@ pub contract HousingFund {
             admin,
             kyc_verifier: AztecAddress::zero(),
             fund_token: AztecAddress::zero(),
-            defi_vault: AztecAddress::zero(),
             governance: AztecAddress::zero(),
             property_nft: AztecAddress::zero(),
             rent_keeper: AztecAddress::zero(),
@@ -447,14 +445,12 @@ pub contract HousingFund {
     fn set_contracts(
         kyc_verifier: AztecAddress,
         fund_token: AztecAddress,
-        defi_vault: AztecAddress,
         governance: AztecAddress,
     ) {
         let mut links = self.storage.links.read();
         assert_eq(self.msg_sender(), links.admin, "not admin");
         links.kyc_verifier = kyc_verifier;
         links.fund_token = fund_token;
-        links.defi_vault = defi_vault;
         links.governance = governance;
         self.storage.links.write(links);
     }

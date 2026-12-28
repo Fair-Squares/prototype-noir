@@ -32,7 +32,7 @@ PROTOCOL_REWARDS_CLAIM_MIN="${PROTOCOL_REWARDS_CLAIM_MIN:-1}"
 WALLET_MIN_FEE_PADDING="${WALLET_MIN_FEE_PADDING:-30}"
 BOOTSTRAP_WAIT_FOR_STATUS="${BOOTSTRAP_WAIT_FOR_STATUS:-checkpointed}"
 
-CONTRACTS="kyc_verifier defi_vault housing_fund governance fsft_dex protocol_rewards"
+CONTRACTS="kyc_verifier housing_fund governance fsft_dex protocol_rewards"
 # Phase 3: FSFT, EUR, and ProtocolToken are ALL instances of the vendored AIP-20
 # token_contract (deployed below with distinct immutable minters: FSFT->housing
 # fund, EUR->Dripper, ProtocolToken->protocol_rewards). The bespoke fund_token
@@ -415,7 +415,7 @@ generate_typescript() {
 # -- 3. Deploy + wire + seed (one SDK process) --------------------------------
 # scripts/local-deploy.ts does what ~26 separate `aztec-wallet` invocations
 # used to do (each of those booted its own node process + PXE): one
-# EmbeddedWallet deploys the 11 instances in minter order, wires the links,
+# EmbeddedWallet deploys the 10 instances in minter order, wires the links,
 # registers + credentials KYC for test0/1/2, drips EUR, moves test0's 500 000
 # EUR into the fund and records it as a private DepositNote. ~60 s on a laptop.
 #
@@ -469,7 +469,7 @@ deploy_contracts() {
     const m = {
       ADMIN_ADDR: need(o.accounts, "test0"), TEST1_ADDR: need(o.accounts, "test1"), TEST2_ADDR: need(o.accounts, "test2"),
       KYC_ADDR: need(o.contracts, "kyc_verifier"), TOKEN_ADDR: need(o.contracts, "fund_token"),
-      VAULT_ADDR: need(o.contracts, "defi_vault"), FUND_ADDR: need(o.contracts, "housing_fund"),
+      FUND_ADDR: need(o.contracts, "housing_fund"),
       GOV_ADDR: need(o.contracts, "governance"), DEX_ADDR: need(o.contracts, "fsft_dex"),
       EUR_ADDR: need(o.contracts, "eur_token"), DRIPPER_ADDR: need(o.contracts, "dripper"),
       PROPERTY_NFT_ADDR: need(o.contracts, "property_nft"), PROTOCOL_TOKEN_ADDR: need(o.contracts, "protocol_token"),
@@ -491,7 +491,6 @@ save_addresses() {
   require_value "TEST2_ADDR" "${TEST2_ADDR:-}"
   require_value "KYC_ADDR" "${KYC_ADDR:-}"
   require_value "TOKEN_ADDR" "${TOKEN_ADDR:-}"
-  require_value "VAULT_ADDR" "${VAULT_ADDR:-}"
   require_value "FUND_ADDR" "${FUND_ADDR:-}"
   require_value "GOV_ADDR" "${GOV_ADDR:-}"
   require_value "DEX_ADDR" "${DEX_ADDR:-}"
@@ -506,7 +505,6 @@ save_addresses() {
   test2_addr="${TEST2_ADDR}"
   kyc_addr="${KYC_ADDR}"
   token_addr="${TOKEN_ADDR}"
-  vault_addr="${VAULT_ADDR}"
   fund_addr="${FUND_ADDR}"
   gov_addr="${GOV_ADDR}"
   dex_addr="${DEX_ADDR}"
@@ -534,7 +532,6 @@ PROTOCOL_REWARDS_CLAIM_MIN=${PROTOCOL_REWARDS_CLAIM_MIN}
 # Contract addresses
 NEXT_PUBLIC_KYC_VERIFIER_ADDRESS=${kyc_addr}
 NEXT_PUBLIC_FUND_TOKEN_ADDRESS=${token_addr}
-NEXT_PUBLIC_DEFI_VAULT_ADDRESS=${vault_addr}
 NEXT_PUBLIC_HOUSING_FUND_ADDRESS=${fund_addr}
 NEXT_PUBLIC_GOVERNANCE_ADDRESS=${gov_addr}
 NEXT_PUBLIC_FSFT_DEX_ADDRESS=${dex_addr}
@@ -566,7 +563,6 @@ NEXT_PUBLIC_ADMIN_ADDRESS=${admin_addr}
   log "  KYCVerifier:  ${kyc_addr}"
   log "  FSFT (AIP-20):${token_addr} (minter: housing_fund)"
   log "  EurToken:     ${eur_addr} (EURs — AIP-20, minter: dripper)"
-  log "  DeFiVault:    ${vault_addr}"
   log "  HousingFund:  ${fund_addr} (initial: 500 000 EUR)"
   log "  Governance:   ${gov_addr}"
   log "  FSFTDex:      ${dex_addr}"

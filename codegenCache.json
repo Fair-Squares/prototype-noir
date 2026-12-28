@@ -3,14 +3,6 @@
     "contractName": "KYCVerifier",
     "hash": "0706289b712914c4dd30f80655ab06c5a9a08d8bdd5fec3c597ce41b7f490a5e"
   },
-  "fund_token-FundToken.json": {
-    "contractName": "FundToken",
-    "hash": "0799760e976abb21f9d6e6976cbdb7dede6d26b564a18a98da41a3a2f9f901fc"
-  },
-  "defi_vault-DeFiVault.json": {
-    "contractName": "DeFiVault",
-    "hash": "3263b1712993519df4d76c618c03d08cc0af6d9f9731fdc1a6166f0e8772cac3"
-  },
   "housing_fund-HousingFund.json": {
     "contractName": "HousingFund",
     "hash": "079d1062869e2981644aa2c6ae6616e5be6714f7fc772dc6f9ac2c51c8f75f08"

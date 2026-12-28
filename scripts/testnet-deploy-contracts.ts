@@ -1,7 +1,7 @@
 /**
  * Fair Squares -- Testnet contract deploy (aztec v6)
  *
- * Deploys the 6 Fair Squares Noir contracts plus the vendored aztec-standards
+ * Deploys the 5 Fair Squares Noir contracts plus the vendored aztec-standards
  * instances they need: FSFT, EUR, and ProtocolToken are each a distinct AIP-20
  * `Token` (one canonical EUR), a Dripper faucet (EUR's minter), and a
  * PropertyNFT (AIP-721 deed). Pays every fee via the canonical SponsoredFPC.
@@ -10,7 +10,7 @@
  *
  * Wiring is the SAME set the local bootstrap performs (scripts/
  * bootstrap-local-network.sh): set_contracts / set_property_nft /
- * set_eur_token / DeFiVault.set_housing_fund / set_protocol_token, plus a
+ * set_eur_token / set_protocol_token, plus a
  * public register_kyc + private issue_credential for the deployer so an
  * immediate private deposit smoke flow is possible.
  *
@@ -125,7 +125,6 @@ async function main() {
   // -- Load all contract artifacts upfront ----------------------------------
   const artifacts = {
     kyc: loadArtifact("kyc_verifier", "KYCVerifier"),
-    vault: loadArtifact("defi_vault", "DeFiVault"),
     fund: loadArtifact("housing_fund", "HousingFund"),
     gov: loadArtifact("governance", "Governance"),
     dex: loadArtifact("fsft_dex", "FSFTDex"),
@@ -161,7 +160,6 @@ async function main() {
 
   // -- Deploy in dependency order (immutable-minter constrained) -----------
   const kycAddr = await deploy("KYCVerifier", "kyc", [deployer]);
-  const vaultAddr = await deploy("DeFiVault", "vault", [deployer, 300]);
   const fundAddr = await deploy("HousingFund", "fund", [deployer]); // FSFT's immutable minter
   const tokenAddr = await deploy("FSFT (AIP-20)", "vtoken", ["Fair Squares FSFT", "FSFT", 0, fundAddr], "constructor_with_minter");
 
@@ -182,12 +180,11 @@ async function main() {
   const protocolTokenAddr = await deploy("ProtocolToken (AIP-20)", "vtoken", ["Fair Squares Protocol", "FSP", 0, rewardsAddr], "constructor_with_minter");
 
   // -- Wire links (mirrors bootstrap-local-network.sh wire_contracts) --------
-  await send("HousingFund.set_contracts", "fund", fundAddr, "set_contracts", [kycAddr, tokenAddr, vaultAddr, govAddr]);
+  await send("HousingFund.set_contracts", "fund", fundAddr, "set_contracts", [kycAddr, tokenAddr, govAddr]);
   await send("HousingFund.set_property_nft", "fund", fundAddr, "set_property_nft", [propertyNftAddr]);
   // REQUIRED for any rent claim/reinvest: without it eur_token stays zero and
   // claim_rent_private / reinvest_rent_private revert "eur token mismatch".
   await send("HousingFund.set_eur_token", "fund", fundAddr, "set_eur_token", [eurAddr]);
-  await send("DeFiVault.set_housing_fund", "vault", vaultAddr, "set_housing_fund", [fundAddr]);
   await send("ProtocolRewards.set_protocol_token", "rewards", rewardsAddr, "set_protocol_token", [protocolTokenAddr]);
 
   // -- KYC the deployer (public role + private credential note) -------------
@@ -202,7 +199,6 @@ async function main() {
     contracts: {
       kyc_verifier: kycAddr.toString(),
       fund_token: tokenAddr.toString(),
-      defi_vault: vaultAddr.toString(),
       housing_fund: fundAddr.toString(),
       governance: govAddr.toString(),
       eur_token: eurAddr.toString(),
@@ -242,7 +238,6 @@ PROTOCOL_REWARDS_CLAIM_MIN=${rewardsClaimMin}
 
 NEXT_PUBLIC_KYC_VERIFIER_ADDRESS=${out.contracts.kyc_verifier}
 NEXT_PUBLIC_FUND_TOKEN_ADDRESS=${out.contracts.fund_token}
-NEXT_PUBLIC_DEFI_VAULT_ADDRESS=${out.contracts.defi_vault}
 NEXT_PUBLIC_HOUSING_FUND_ADDRESS=${out.contracts.housing_fund}
 NEXT_PUBLIC_GOVERNANCE_ADDRESS=${out.contracts.governance}
 NEXT_PUBLIC_FSFT_DEX_ADDRESS=${out.contracts.fsft_dex}
