@@ -233,7 +233,7 @@ export function DepositFlow({ onDeposited }: { onDeposited?: () => void }) {
       {!isConnected ? (
         <Section
           title="Connect your account"
-          description="Connect an Aztec account to begin. Your deposit and position are held privately to your account."
+          description="Connect an account to begin. Your deposit and position are held privately to your account."
         >
           <ActionBar align="start">
             <Button onClick={() => connect(0)} loading={isConnecting}>

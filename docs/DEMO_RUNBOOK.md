@@ -4,6 +4,9 @@
 > provider, a housing co-op, an impact investor) say *"I understand what this
 > does"* — **without ever presenting a modelled number as real.**
 
+> Positioning: Fair Squares is **technology-agnostic**. Aztec and Noir are what this
+> prototype uses, not what Fair Squares is. Lead with housing and the fund model.
+
 ## 0. The one rule
 
 Every number on screen is either **verifiably real** (deposit / vote / execute /

@@ -2,6 +2,11 @@
 
 This file is the canonical agent guide for this repo. [AGENTS.md](./AGENTS.md) is a stub that points here so Codex (and any other tool that reads `AGENTS.md`) gets the same instructions.
 
+**Positioning (owner decision, 2026-12-28).** Fair Squares is technology-agnostic:
+Aztec/Noir is what this prototype uses, not what Fair Squares is. Everyday UI copy
+names no chain; technical surfaces may, as "this prototype". Keep the app, docs and
+commit messages about the product only.
+
 ## Critical: Use the host `aztec` CLI, not `nargo` directly
 
 This is an Aztec smart contract project on **Aztec v6** (`6.0.0`: aztec-nr

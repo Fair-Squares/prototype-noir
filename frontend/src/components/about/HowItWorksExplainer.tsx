@@ -148,8 +148,9 @@ export function HowItWorksExplainer() {
         >
           <div className="space-y-4 text-text-2">
             <p className="text-body">
-              Aztec can verify actions without publishing the private information
-              behind them. This prototype uses shared server-managed test accounts:
+              Actions can be checked without publishing the private information
+              behind them. Fair Squares is not tied to one technology; this
+              prototype happens to run on Aztec. It uses shared server-managed test accounts:
               do not use it for real money or personal documents. The privacy
               features below describe what is hidden from the public, not from
               the demo server operator.

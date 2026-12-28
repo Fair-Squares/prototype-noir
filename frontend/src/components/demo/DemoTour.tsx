@@ -696,7 +696,7 @@ function LiveModeNotice() {
         <p className="text-label mb-1.5">Guided demo</p>
         <h1 className="text-display text-text-1">The guided demo runs on demo data</h1>
         <p className="text-body mt-3 text-text-2">
-          This app is connected to a real Aztec network, where votes take their full
+          This app is connected to a real network, where votes take their full
           window and rent is recorded by the fund&apos;s keeper, so there are no shortcuts.
           Follow the same steps in the app itself.
         </p>

@@ -45,7 +45,7 @@ export default function RuntimeModeChip({
       ? "Checking whether this demo uses sample data or a test network."
       : isSimulation
         ? "This demo uses sample balances and activity. No real money moves."
-        : "Demo network: connected to an Aztec test network with test accounts — no real funds move.";
+        : "Demo network: connected to a test network with test accounts — no real funds move.";
 
   return (
     <Tooltip content={hint} align={hintAlign}>

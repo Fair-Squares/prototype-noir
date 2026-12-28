@@ -1,6 +1,8 @@
 # Fair Squares: decentralized affordable housing fund
 
-A privacy-first housing investment fund built on [Aztec](https://aztec.network). Members deposit into one shared fund, vote on which homes it finances, receive fund shares when a home is bought, and share the rental income of every home. Zero-knowledge proofs keep individual positions and votes private while fund totals stay public.
+A privacy-first housing investment fund. Members deposit into one shared fund, vote on which homes it finances, receive fund shares when a home is bought, and share the rental income of every home. Zero-knowledge proofs keep individual positions and votes private while fund totals stay public.
+
+**Fair Squares is technology-agnostic.** The model (one shared fund, member votes, capped cost-based rent, private positions with public totals) does not depend on a particular chain. This repository is one implementation of it, written in Noir for [Aztec](https://aztec.network).
 
 > **Prototype.** Aztec v6 (`6.0.0`), local network and public testnet. Not audited, not production-ready, no real funds. Read [Known limits](#known-limits) before relying on any of it.
 
