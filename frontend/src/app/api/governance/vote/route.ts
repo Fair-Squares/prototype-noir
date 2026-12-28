@@ -1,10 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isLiveModeEnabled } from "@/lib/aztecLive";
 import { simCastVote } from "@/lib/simulationStore";
+import { withDemoSession } from "@/lib/demoSession";
 import { getAztecTxOutcome } from "@/lib/txHash";
 import { simResult, isDuplicateNullifierError, humanizeContractError } from "@/lib/aztecSim";
 
-export async function POST(request: NextRequest) {
+async function handlePost(request: NextRequest) {
   const { address, accountIndex = 0, proposalId, voteYes } = await request.json();
 
   if (!address || proposalId === undefined || voteYes === undefined) {
@@ -126,3 +127,5 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: msg }, { status: 500 });
   }
 }
+
+export const POST = withDemoSession(handlePost);

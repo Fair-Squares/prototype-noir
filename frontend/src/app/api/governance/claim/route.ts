@@ -1,10 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isLiveModeEnabled } from "@/lib/aztecLive";
 import { simClaimDistribution } from "@/lib/simulationStore";
+import { withDemoSession } from "@/lib/demoSession";
 import { getAztecTxOutcome } from "@/lib/txHash";
 import { simResult, isDuplicateNullifierError } from "@/lib/aztecSim";
 
-export async function POST(request: NextRequest) {
+async function handlePost(request: NextRequest) {
   const { proposalId, accountIndex = 0, address } = await request.json();
 
   if (proposalId === undefined) {
@@ -169,3 +170,5 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: msg }, { status: 500 });
   }
 }
+
+export const POST = withDemoSession(handlePost);

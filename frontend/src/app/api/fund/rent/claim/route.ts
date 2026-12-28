@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isLiveModeEnabled } from "@/lib/aztecLive";
 import { simClaimRent } from "@/lib/simulationStore";
+import { withDemoSession } from "@/lib/demoSession";
 import { getAztecTxOutcome } from "@/lib/txHash";
 import { simResult, isDuplicateNullifierError } from "@/lib/aztecSim";
 
@@ -12,7 +13,7 @@ import { simResult, isDuplicateNullifierError } from "@/lib/aztecSim";
  *
  * Body: { accountIndex?: number, address?: string, rentEpochId?: number }
  */
-export async function POST(request: NextRequest) {
+async function handlePost(request: NextRequest) {
   const { accountIndex = 0, address, rentEpochId = 0 } = await request.json();
 
   // ── Simulation mode ──────────────────────────────────────────────────────
@@ -144,3 +145,5 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: msg }, { status: 500 });
   }
 }
+
+export const POST = withDemoSession(handlePost);

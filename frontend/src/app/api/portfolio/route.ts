@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { sharePriceFromBps, shareValueAtPurchase } from "@/lib/shareValue";
 import { isLiveModeEnabled } from "@/lib/aztecLive";
 import { simGetPortfolio } from "@/lib/simulationStore";
+import { withDemoSession } from "@/lib/demoSession";
 import { simResult } from "@/lib/aztecSim";
 
 function toNumberSafe(value: unknown): number {
@@ -22,7 +23,7 @@ function toNumberStrict(value: unknown, fieldName: string): number {
   return parsed;
 }
 
-export async function GET(request: NextRequest) {
+async function handleGet(request: NextRequest) {
   const { searchParams } = new URL(request.url);
   const address = searchParams.get("address") ?? "";
   const accountIndex = Number(searchParams.get("accountIndex") ?? "0");
@@ -342,3 +343,5 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: "Failed to read live portfolio" }, { status: 500 });
   }
 }
+
+export const GET = withDemoSession(handleGet);

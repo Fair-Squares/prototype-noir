@@ -2,12 +2,13 @@ import { NextResponse } from "next/server";
 import { isLiveModeEnabled } from "@/lib/aztecLive";
 import { simResult } from "@/lib/aztecSim";
 import { simGetProperties } from "@/lib/simulationStore";
+import { withDemoSession } from "@/lib/demoSession";
 
 // Lists the real-estate deed NFTs (AIP-721) the housing fund holds. The fund
 // mints a deed with token_id = proposalId + 1 when a proposal's distribution
 // opens, so we enumerate proposals and keep the ones whose deed is owned by the
 // fund. Valuation/amount comes from the fund's per-proposal distribution state.
-export async function GET() {
+async function handleGet() {
   if (!isLiveModeEnabled()) {
     return NextResponse.json({ properties: simGetProperties(), source: "simulation" });
   }
@@ -95,3 +96,5 @@ export async function GET() {
     return NextResponse.json({ error: msg }, { status: 500 });
   }
 }
+
+export const GET = withDemoSession(handleGet);
